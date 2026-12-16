@@ -1,41 +1,344 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, AlertCircle, ArrowDown, ArrowUpRight, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Download, Filter, Gauge, LoaderCircle, LogOut, Menu, Plus, Search, Shield, Siren, Sparkles, X } from 'lucide-react';
+import {
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Check, ChevronDown,
+  ChevronLeft, ChevronRight, CircleHelp, Clock3, Download, Filter, Gauge,
+  LoaderCircle, LogOut, Menu, Plus, Search, Settings2, Shield, Siren,
+  Sparkles, X, Zap,
+} from 'lucide-react';
 import { request } from './api.js';
-const initialSession=()=>{try{return JSON.parse(localStorage.getItem('pmh-session')||'null')}catch{return null}};
-const badge=(value='')=>value.toLowerCase().replaceAll(' ','-');
-function App(){
- const [session,setSession]=useState(initialSession); const [items,setItems]=useState([]); const [metrics,setMetrics]=useState({}); const [loading,setLoading]=useState(false); const [error,setError]=useState(''); const [query,setQuery]=useState(''); const [status,setStatus]=useState(''); const [severity,setSeverity]=useState(''); const [modal,setModal]=useState(false); const [selected,setSelected]=useState(null); const [drawer,setDrawer]=useState(false); const [toast,setToast]=useState('');
- const load=useCallback(async()=>{if(!session)return;setLoading(true);setError('');try{const [data,m]=await Promise.all([request(`/incidents?q=${encodeURIComponent(query)}&status=${encodeURIComponent(status)}&severity=${encodeURIComponent(severity)}`,{token:session.token}),request('/incidents/metrics',{token:session.token})]);setItems(data.items);setMetrics(m)}catch(e){setError(e.message)}finally{setLoading(false)}},[session,query,status,severity]);
- useEffect(()=>{load()},[load]);
- const notify=(text)=>{setToast(text);setTimeout(()=>setToast(''),3200)};
- const logout=()=>{localStorage.removeItem('pmh-session');setSession(null);setSelected(null)};
- const onLogin=(value)=>{localStorage.setItem('pmh-session',JSON.stringify(value));setSession(value)};
- const onCreated=async()=>{setModal(false);await load();notify('Incident reported successfully.')};
- const onChanged=async()=>{setSelected(null);await load();notify('Incident record updated.')};
- const visibleItems=useMemo(()=>items.slice(0,6),[items]);
- if(!session)return <Login onLogin={onLogin}/>;
- return <div className="app-shell">
-  <aside className={`sidebar ${drawer?'sidebar-open':''}`}><div className="brand"><div className="brand-mark"><Siren size={18}/></div><span>postmortem<span className="brand-light">hub</span></span><button className="icon-btn mobile-close" onClick={()=>setDrawer(false)}><X size={18}/></button></div><div className="workspace"><div className="workspace-icon">N</div><div><b>Northstar Engineering</b><small>Free workspace</small></div><ChevronDown size={15}/></div><div className="nav-label">WORKSPACE</div><nav><button className="nav-item active"><Gauge size={17}/> Overview <span className="nav-dot"/></button><button className="nav-item" onClick={()=>document.querySelector('.incident-section')?.scrollIntoView({behavior:'smooth'})}><Activity size={17}/> Incidents <span className="nav-count">{metrics.open||0}</span></button><button className="nav-item" onClick={()=>{setStatus('Resolved');document.querySelector('.incident-section')?.scrollIntoView({behavior:'smooth'})}}><Check size={17}/> Postmortems</button></nav><div className="nav-label services-label">SERVICES</div><div className="service-link"><i className="service-dot api-dot"/> API Gateway <span>3</span></div><div className="service-link"><i className="service-dot db-dot"/> Billing Engine <span>2</span></div><div className="service-link"><i className="service-dot worker-dot"/> Job Scheduler <span>1</span></div><div className="sidebar-bottom"><div className="sidebar-help"><div className="help-icon"><CircleHelp size={16}/></div><div><b>Need a hand?</b><small>Visit the help center</small></div><ArrowUpRight size={14}/></div><div className="profile"><div className="avatar">{session.user.name.slice(0,1).toUpperCase()}</div><div className="profile-info"><b>{session.user.name}</b><small>{session.user.role==='admin'?'Administrator':'Engineer'}</small></div><button className="icon-btn" title="Sign out" onClick={logout}><LogOut size={16}/></button></div></div></aside>
-  <main className="main"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setDrawer(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>Overview</b></div><div className="top-actions"><div className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search incidents..."/><kbd>⌘ K</kbd></div><button className="icon-btn notification"><Bell size={18}/><i/></button><div className="top-avatar">{session.user.name.slice(0,1).toUpperCase()}</div></div></header>
-  <div className="content"><div className="page-head"><div><div className="eyebrow"><span className="live-indicator"/> SYSTEM STATUS <span className="status-ok">All systems operational</span></div><h1>Incident overview</h1><p>Good morning, {session.user.name.split(' ')[0]}. Here's what's happening across your services.</p></div><button className="primary-btn" onClick={()=>setModal(true)}><Plus size={17}/> Report incident</button></div>
-  {error&&<div className="error-banner"><AlertCircle size={17}/>{error}<button onClick={load}>Retry</button></div>}
-  <section className="metric-grid"><Metric icon={<Activity size={17}/>} label="OPEN INCIDENTS" value={metrics.open??'—'} delta={`${metrics.critical||0} critical`} trend="down" color="blue"/><Metric icon={<Siren size={17}/>} label="CRITICAL" value={metrics.critical??'—'} delta="Needs attention" trend="up" color="red"/><Metric icon={<Clock3 size={17}/>} label="AVG. RESOLUTION" value={metrics.avgResolutionHours?`${metrics.avgResolutionHours}h`:'—'} delta="Across resolved" trend="down" color="purple"/><Metric icon={<Sparkles size={17}/>} label="AFFECTED SERVICES" value={metrics.services??'—'} delta="View services" trend="same" color="green"/></section>
-  <section className="insight-card"><div className="insight-icon"><Sparkles size={18}/></div><div className="insight-copy"><div className="insight-title">Pattern detected <span>INSIGHT</span></div><p>Recurring <b>database connection timeouts</b> are affecting multiple services. Review previous postmortems for a faster resolution.</p></div><button className="insight-action" onClick={()=>{setQuery('database timeout');document.querySelector('.incident-section')?.scrollIntoView({behavior:'smooth'})}}>Explore insight <ArrowUpRight size={15}/></button><button className="icon-btn insight-dismiss" title="Dismiss"><X size={15}/></button></section>
-  <div className="section-heading"><div><h2>Recent incidents</h2><p>Monitor and manage your active incidents.</p></div><button className="text-btn" onClick={()=>document.querySelector('.incident-section')?.scrollIntoView({behavior:'smooth'})}>View all incidents <ArrowUpRight size={15}/></button></div>
-  <section className="incident-section"><div className="table-toolbar"><div className="tab-set"><button className={!status?'tab active-tab':'tab'} onClick={()=>setStatus('')}>All incidents <span>{items.length}</span></button><button className={status==='Open'?'tab active-tab':'tab'} onClick={()=>setStatus(status==='Open'?'':'Open')}>Open</button><button className={status==='Resolved'?'tab active-tab':'tab'} onClick={()=>setStatus(status==='Resolved'?'':'Resolved')}>Resolved</button></div><div className="filter-actions"><label className="filter-select"><Filter size={14}/><select value={severity} onChange={e=>setSeverity(e.target.value)}><option value="">All severity</option>{['Critical','High','Medium','Low'].map(x=><option key={x}>{x}</option>)}</select><ChevronDown size={13}/></label><button className="icon-btn" onClick={load} title="Refresh"><Activity size={16}/></button></div></div>
-  <div className="incident-table"><div className="table-head"><span>INCIDENT</span><span>SERVICE</span><span>SEVERITY</span><span>STATUS</span><span>ASSIGNEE</span><span>UPDATED</span><span/></div>{loading?<div className="table-state"><LoaderCircle className="spin" size={22}/> Loading incidents…</div>:visibleItems.length?visibleItems.map(item=><IncidentRow key={item._id} item={item} onClick={()=>setSelected(item)} />):<div className="empty-state"><div><Check size={20}/></div><b>No incidents found</b><span>Try changing your filters or report a new incident.</span></div>}</div><div className="table-footer"><span>Showing <b>{visibleItems.length}</b> of <b>{items.length}</b> incidents</span><div className="pagination"><button disabled><ChevronLeft size={15}/></button><button className="page-number">1</button><button disabled><ChevronRight size={15}/></button></div></div></section>
-  <div className="below-grid"><section className="mini-panel"><div className="panel-head"><div><h3>Recent activity</h3><p>Latest updates from your team</p></div><button className="icon-btn"><ArrowUpRight size={15}/></button></div><div className="activity-list">{items.slice(0,4).map((item,i)=><div className="activity-item" key={item._id}><div className={`activity-marker ${badge(item.status)}`}>{i===0?<Siren size={13}/>:<Activity size={13}/>}</div><div className="activity-text"><b>{item.timeline?.at(-1)?.message||'Incident reported'}</b><span>{item.title} · {item.reportedBy}</span></div><time>{timeAgo(item.updatedAt)}</time></div>)}{!items.length&&<div className="mini-empty">No recent activity yet.</div>}</div></section><section className="mini-panel service-panel"><div className="panel-head"><div><h3>Service health</h3><p>Active incidents by service</p></div><button className="text-btn">All services <ArrowUpRight size={14}/></button></div>{[['API Gateway',3,'#ed9b48'],['Billing Engine',2,'#df596d'],['Job Scheduler',1,'#9572dc']].map(([name,count,color])=><div className="health-row" key={name}><span><i style={{background:color}}/>{name}</span><div className="health-bar"><i style={{width:`${count*21}%`,background:color}}/></div><b>{count}</b></div>)}</section></div>
-  <footer>PostMortem Hub <span>·</span> Built for blameless learning <span className="footer-right">API connection <i/></span></footer></div></main>
-  {modal&&<IncidentModal token={session.token} onClose={()=>setModal(false)} onCreated={onCreated}/>} {selected&&<DetailDrawer item={selected} token={session.token} admin={session.user.role==='admin'} onClose={()=>setSelected(null)} onChanged={onChanged} onDeleted={onChanged}/>} {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
- </div>
+
+const getSavedSession = () => {
+  try { return JSON.parse(localStorage.getItem('pmh-session') || 'null'); }
+  catch { return null; }
+};
+const slug = (value = '') => value.toLowerCase().replaceAll(' ', '-');
+
+export default function App() {
+  const [session, setSession] = useState(getSavedSession);
+  const [incidents, setIncidents] = useState([]);
+  const [metrics, setMetrics] = useState({});
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [service, setService] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [toast, setToast] = useState('');
+
+  const load = useCallback(async () => {
+    if (!session) return;
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ q: query, status, severity, service, page: String(page), limit: '10' });
+      const [list, summary] = await Promise.all([
+        request(`/incidents?${params}`, { token: session.token }),
+        request('/incidents/metrics', { token: session.token }),
+      ]);
+      setIncidents(list.items);
+      setTotal(list.total);
+      setPages(Math.max(1, list.pages));
+      setMetrics(summary);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query, service, session, severity, status]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const notify = (message) => {
+    setToast(message);
+    window.setTimeout(() => setToast(''), 3000);
+  };
+  const signIn = (result) => {
+    localStorage.setItem('pmh-session', JSON.stringify(result));
+    setSession(result);
+  };
+  const signOut = () => {
+    localStorage.removeItem('pmh-session');
+    setSession(null);
+    setSelected(null);
+  };
+  const refreshAfterChange = async (message) => {
+    await load();
+    notify(message);
+  };
+  const services = useMemo(() => [...new Set(incidents.map((item) => item.service))].sort(), [incidents]);
+  const rangeStart = total === 0 ? 0 : (page - 1) * 10 + 1;
+  const rangeEnd = Math.min(page * 10, total);
+
+  if (!session) return <Login onLogin={signIn} />;
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}>
+        <div className="brand-lockup">
+          <div className="brand-symbol"><Siren size={18} strokeWidth={2.2} /></div>
+          <span>after<span className="brand-em">action</span></span>
+          <button className="mobile-close icon-button" onClick={() => setNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
+        </div>
+
+        <div className="workspace-switcher">
+          <div className="workspace-avatar">N</div>
+          <div className="workspace-copy"><strong>Northstar</strong><span>Engineering workspace</span></div>
+          <ChevronDown size={16} />
+        </div>
+
+        <div className="nav-caption">WORKSPACE</div>
+        <nav className="primary-nav" aria-label="Main navigation">
+          <button className="nav-link selected" onClick={() => { setStatus(''); setPage(1); }}><Gauge size={17} />Overview</button>
+          <button className="nav-link" onClick={() => { setStatus(''); setPage(1); document.querySelector('.incident-section')?.scrollIntoView({ behavior: 'smooth' }); }}><Siren size={17} />Incidents<span className="nav-badge">{metrics.open ?? 0}</span></button>
+          <button className="nav-link" onClick={() => { setStatus('Resolved'); setPage(1); document.querySelector('.incident-section')?.scrollIntoView({ behavior: 'smooth' }); }}><Check size={17} />Postmortems</button>
+        </nav>
+
+        <div className="nav-caption service-caption">SERVICES</div>
+        <div className="service-nav">
+          {services.length ? services.map((name, index) => (
+            <button className="service-nav-item" key={name} onClick={() => { setService(service === name ? '' : name); setPage(1); }}>
+              <i className={`service-dot dot-${index % 4}`} /><span>{name}</span>{service === name && <Check size={14} />}
+            </button>
+          )) : <p className="nav-empty">Services appear as incidents are reported.</p>}
+        </div>
+
+        <div className="sidebar-bottom">
+          <button className="help-card" onClick={() => notify('Need help? See the setup and workflow guide in the project README.')}>
+            <span className="help-symbol"><CircleHelp size={16} /></span>
+            <span><strong>Need a hand?</strong><small>Open the help guide</small></span>
+            <ArrowUpRight size={15} />
+          </button>
+          <div className="profile-card">
+            <div className="profile-avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
+            <div className="profile-copy"><strong>{session.user.name}</strong><span>{session.user.role === 'admin' ? 'Administrator' : 'Engineer'}</span></div>
+            <button className="icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <button className="mobile-menu icon-button" onClick={() => setNavOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+          <div className="breadcrumb"><span>Northstar</span><span className="crumb-separator">/</span><strong>Overview</strong></div>
+          <div className="topbar-actions">
+            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search incidents" aria-label="Search incidents" /><kbd>⌘ K</kbd></label>
+            <button className="icon-button notification-button" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}><Bell size={18} /><i /></button>
+            <div className="small-profile-avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <section className="page-heading">
+            <div>
+              <div className="overline"><span className="online-dot" />LIVE WORKSPACE</div>
+              <h1>Incident overview</h1>
+              <p>See what needs attention and what your team has learned.</p>
+            </div>
+            <button className="button button-primary" onClick={() => setModalOpen(true)}><Plus size={17} />Report incident</button>
+          </section>
+
+          {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={load}>Try again</button></div>}
+
+          <section className="metric-grid" aria-label="Incident summary">
+            <MetricCard icon={<Activity size={17} />} label="Open incidents" value={metrics.open} detail="Across all services" tone="blue" />
+            <MetricCard icon={<Siren size={17} />} label="Critical incidents" value={metrics.critical} detail={metrics.critical ? 'Needs immediate attention' : 'No critical incidents'} tone={metrics.critical ? 'rose' : 'green'} />
+            <MetricCard icon={<Clock3 size={17} />} label="Avg. resolution" value={metrics.avgResolutionHours ? `${metrics.avgResolutionHours}h` : '—'} detail="Resolved incidents" tone="violet" />
+            <MetricCard icon={<Zap size={17} />} label="Affected services" value={metrics.services} detail="With open incidents" tone="amber" />
+          </section>
+
+          {metrics.critical > 0 && (
+            <div className="attention-banner">
+              <div className="attention-icon"><Siren size={17} /></div>
+              <div><strong>{metrics.critical} critical {metrics.critical === 1 ? 'incident needs' : 'incidents need'} attention</strong><span>Review ownership and the latest investigation updates.</span></div>
+              <button onClick={() => { setSeverity('Critical'); setPage(1); document.querySelector('.incident-section')?.scrollIntoView({ behavior: 'smooth' }); }}>Review incidents <ArrowRight size={15} /></button>
+            </div>
+          )}
+
+          <section className="incident-section">
+            <div className="section-header">
+              <div><h2>Incidents</h2><p>Your team’s active and resolved work.</p></div>
+              <button className="button button-secondary" onClick={() => { setQuery(''); setStatus(''); setSeverity(''); setService(''); setPage(1); }}><Settings2 size={15} />Clear filters</button>
+            </div>
+            <div className="table-toolbar">
+              <div className="filter-tabs" role="tablist" aria-label="Filter by status">
+                <button className={!status ? 'filter-tab active' : 'filter-tab'} onClick={() => { setStatus(''); setPage(1); }}>All incidents <span>{total}</span></button>
+                <button className={status === 'Open' ? 'filter-tab active' : 'filter-tab'} onClick={() => { setStatus(status === 'Open' ? '' : 'Open'); setPage(1); }}>Open</button>
+                <button className={status === 'Investigating' ? 'filter-tab active' : 'filter-tab'} onClick={() => { setStatus(status === 'Investigating' ? '' : 'Investigating'); setPage(1); }}>Investigating</button>
+                <button className={status === 'Resolved' ? 'filter-tab active' : 'filter-tab'} onClick={() => { setStatus(status === 'Resolved' ? '' : 'Resolved'); setPage(1); }}>Resolved</button>
+              </div>
+              <div className="table-filters">
+                <label className="select-filter"><Filter size={14} /><select value={severity} onChange={(event) => { setSeverity(event.target.value); setPage(1); }} aria-label="Filter severity"><option value="">Any severity</option>{['Critical', 'High', 'Medium', 'Low'].map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
+                <label className="select-filter service-filter"><select value={service} onChange={(event) => { setService(event.target.value); setPage(1); }} aria-label="Filter service"><option value="">Any service</option>{services.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
+              </div>
+            </div>
+
+            <div className="incident-table-wrap">
+              <table className="incident-table">
+                <thead><tr><th>Incident</th><th>Service</th><th>Severity</th><th>Status</th><th>Owner</th><th>Last updated</th><th><span className="sr-only">Open</span></th></tr></thead>
+                <tbody>
+                  {loading ? <tr><td colSpan="7" className="table-message"><LoaderCircle className="spin" size={19} />Loading incidents…</td></tr> : incidents.length ? incidents.map((item) => <IncidentRow key={item._id} item={item} onClick={() => setSelected(item)} />) : (
+                    <tr><td colSpan="7"><div className="empty-state"><div className="empty-icon"><Check size={19} /></div><strong>No incidents found</strong><span>Try adjusting your filters, or report a new incident.</span><button className="button button-secondary" onClick={() => setModalOpen(true)}><Plus size={15} />Report an incident</button></div></td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="table-footer"><span>Showing <strong>{rangeStart}–{rangeEnd}</strong> of <strong>{total}</strong> incidents</span><div className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page"><ChevronLeft size={15} /></button><span>Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="Next page"><ChevronRight size={15} /></button></div></div>
+          </section>
+
+          <section className="activity-section">
+            <div className="section-header"><div><h2>Recent activity</h2><p>The latest updates across your incidents.</p></div><span className="activity-label"><span />Live updates</span></div>
+            <div className="activity-list">
+              {incidents.slice(0, 4).map((item) => {
+                const event = item.timeline?.at(-1);
+                return <button className="activity-row" key={item._id} onClick={() => setSelected(item)}>
+                  <span className={`activity-marker ${slug(item.status)}`}>{item.status === 'Resolved' ? <Check size={14} /> : <Activity size={14} />}</span>
+                  <span className="activity-description"><strong>{event?.message || 'Incident reported'}</strong><small>{item.title} · {event?.actor || item.reportedBy}</small></span>
+                  <time>{timeAgo(event?.createdAt || item.updatedAt)}</time>
+                  <ChevronRight size={15} />
+                </button>;
+              })}
+              {!incidents.length && !loading && <div className="activity-empty">No activity yet. New incident updates will show here.</div>}
+            </div>
+          </section>
+
+          <footer className="page-footer"><span>Afteraction <i>·</i> Learn from every incident.</span><span className="api-status"><i />API connected</span></footer>
+        </div>
+      </main>
+
+      {modalOpen && <IncidentModal token={session.token} services={services} onClose={() => setModalOpen(false)} onCreated={async () => { setModalOpen(false); setPage(1); await refreshAfterChange('Incident reported.'); }} />}
+      {selected && <DetailDrawer item={selected} token={session.token} admin={session.user.role === 'admin'} onClose={() => setSelected(null)} onChanged={() => refreshAfterChange('Incident updated.')} onDeleted={async () => { setSelected(null); await refreshAfterChange('Incident deleted.'); }} />}
+      {toast && <div className="toast" role="status"><Check size={16} />{toast}</div>}
+    </div>
+  );
 }
-function Metric({icon,label,value,delta,trend,color}){return <article className="metric-card"><div className={`metric-icon ${color}`}>{icon}</div><div className="metric-label">{label}</div><div className="metric-value">{value}</div><div className={`metric-delta ${trend}`}>{trend==='up'?<ArrowUpRight size={13}/>:trend==='down'?<ArrowDown size={13}/>:<span className="delta-dot"/>}{delta}</div><div className={`sparkline ${color}`}><svg viewBox="0 0 90 26" preserveAspectRatio="none"><path d={color==='red'?'M0 21 C9 19 14 12 22 14 S37 23 44 15 53 9 60 13 72 7 80 9 85 4 90 2':'M0 21 C9 20 14 11 22 15 S35 19 43 11 53 15 60 9 70 13 78 7 85 10 90 3'}/></svg></div></article>}
-function IncidentRow({item,onClick}){return <button className="table-row" onClick={onClick}><div className="incident-name"><span className={`severity-marker ${badge(item.severity)}`}/><span><b>{item.title}</b><small>#{String(item._id).slice(-6).toUpperCase()}</small></span></div><span className="service-cell"><i className="service-dot api-dot"/>{item.service}</span><span><i className={`severity-pill ${badge(item.severity)}`}>{item.severity==='Critical'&&<span/>}{item.severity}</i></span><span><i className={`status-pill ${badge(item.status)}`}><i/>{item.status}</i></span><span className="assignee"><span>{item.assignee==='Unassigned'?'—':item.assignee.slice(0,1).toUpperCase()}</span>{item.assignee}</span><time>{timeAgo(item.updatedAt)}</time><ChevronRight size={15} className="row-arrow"/></button>}
-function Login({onLogin}){const[email,setEmail]=useState('engineer@postmortem.local');const[password,setPassword]=useState('Engineer123!');const[error,setError]=useState('');const[busy,setBusy]=useState(false);const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{const data=await request('/auth/login',{method:'POST',body:JSON.stringify({email,password})});onLogin(data)}catch(e){setError(e.message)}finally{setBusy(false)}};return <div className="login-screen"><div className="login-card"><div className="brand login-brand"><div className="brand-mark"><Siren size={18}/></div><span>postmortem<span className="brand-light">hub</span></span></div><div className="login-kicker">INCIDENT LEARNING PLATFORM</div><h1>Welcome back</h1><p>Sign in to your engineering workspace.</p><form onSubmit={submit}><label>Work email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<div className="form-error">{error}</div>}<button className="primary-btn login-submit" disabled={busy}>{busy?<LoaderCircle className="spin" size={17}/>:null}Sign in</button></form><div className="demo-login"><Shield size={15}/><span><b>Demo accounts</b><br/>Engineer: engineer@postmortem.local<br/>Admin: admin@postmortem.local<br/>Password: Engineer123! / Admin123!</span></div></div><div className="login-foot">Secure incident knowledge for teams</div></div>}
-function IncidentModal({token,onClose,onCreated}){const[form,setForm]=useState({title:'',description:'',service:'API Gateway',severity:'High'});const[error,setError]=useState('');const[busy,setBusy]=useState(false);const update=e=>setForm({...form,[e.target.name]:e.target.value});const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{await request('/incidents',{token,method:'POST',body:JSON.stringify(form)});await onCreated()}catch(e){setError(e.message)}finally{setBusy(false)}};return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><form className="modal" onSubmit={submit}><div className="modal-head"><div><div className="modal-kicker">NEW REPORT</div><h2>Report an incident</h2><p>Capture what you know. You can add investigation details later.</p></div><button type="button" className="icon-btn" onClick={onClose}><X size={18}/></button></div><label>Incident title<input name="title" value={form.title} onChange={update} minLength="5" maxLength="140" placeholder="e.g. Elevated checkout API latency" required/></label><label>Description<textarea name="description" value={form.description} onChange={update} minLength="15" maxLength="5000" rows="4" placeholder="What is happening? Include impact and symptoms." required/></label><div className="form-row"><label>Service<select name="service" value={form.service} onChange={update}>{['API Gateway','Billing Engine','Job Scheduler','Identity Service','Data Platform','Other'].map(x=><option key={x}>{x}</option>)}</select></label><label>Severity<select name="severity" value={form.severity} onChange={update}>{['Critical','High','Medium','Low'].map(x=><option key={x}>{x}</option>)}</select></label></div>{error&&<div className="form-error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-btn" onClick={onClose}>Cancel</button><button className="primary-btn" disabled={busy}>{busy&&<LoaderCircle className="spin" size={16}/>}Create incident</button></div></form></div>}
-function DetailDrawer({item,token,admin,onClose,onChanged,onDeleted}){const[detail,setDetail]=useState(item);const[note,setNote]=useState('');const[cause,setCause]=useState(item.rootCause||'');const[fix,setFix]=useState(item.fix||'');const[suggestions,setSuggestions]=useState([]);const[assignee,setAssignee]=useState(item.assignee||'');const[error,setError]=useState('');const[busy,setBusy]=useState(false);useEffect(()=>{request(`/incidents/${item._id}/similar`,{token}).then(d=>setSuggestions(d.suggestions)).catch(()=>{})},[item._id,token]);const patch=async body=>{setBusy(true);setError('');try{const data=await request(`/incidents/${item._id}`,{token,method:'PATCH',body:JSON.stringify(body)});setDetail(data.incident);if(body.status==='Resolved'||body.note)await onChanged()}catch(e){setError(e.message)}finally{setBusy(false)}};const del=async()=>{if(!confirm('Delete this incident permanently?'))return;try{await request(`/incidents/${item._id}`,{token,method:'DELETE'});onDeleted()}catch(e){setError(e.message)}};return <div className="drawer-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><aside className="detail-drawer"><div className="drawer-top"><span className="modal-kicker">INCIDENT · #{String(item._id).slice(-6).toUpperCase()}</span><button className="icon-btn" onClick={onClose}><X size={18}/></button></div><div className="drawer-title"><h2>{detail.title}</h2><span className={`severity-pill ${badge(detail.severity)}`}>{detail.severity}</span></div><div className="drawer-meta"><span className={`status-pill ${badge(detail.status)}`}><i/>{detail.status}</span><span>{detail.service}</span><span>Reported by {detail.reportedBy}</span></div><p className="drawer-description">{detail.description}</p><div className="drawer-section"><h3>Assignment</h3><div className="assign-row"><input value={assignee} onChange={e=>setAssignee(e.target.value)} placeholder="Owner name"/><button className="secondary-btn" disabled={busy} onClick={()=>patch({assignee})}>Save</button></div></div><div className="drawer-section"><h3>Incident status</h3><div className="status-controls">{['Open','Investigating','Mitigated','Resolved'].map(s=><button key={s} onClick={()=>s==='Resolved'?patch({status:s,rootCause:cause,fix}):patch({status:s})} className={detail.status===s?'chosen':''} disabled={busy}>{s}</button>)}</div></div><div className="drawer-section"><h3>Resolution notes</h3><label>Root cause<textarea rows="2" value={cause} onChange={e=>setCause(e.target.value)} placeholder="What caused the incident?"/></label><label>Fix / remediation<textarea rows="2" value={fix} onChange={e=>setFix(e.target.value)} placeholder="What resolved or mitigated it?"/></label><button className="secondary-btn save-resolution" disabled={busy} onClick={()=>patch({rootCause:cause,fix})}>Save resolution notes</button></div><div className="drawer-section"><h3>Investigation timeline</h3><div className="timeline">{[...(detail.timeline||[])].reverse().map(event=><div className="timeline-entry" key={event._id}><i/><div><b>{event.message}</b><span>{event.actor} · {new Date(event.createdAt).toLocaleString()}</span></div></div>)}</div><div className="note-compose"><textarea rows="2" value={note} onChange={e=>setNote(e.target.value)} placeholder="Add an investigation update…"/><button className="primary-btn" disabled={!note.trim()||busy} onClick={async()=>{await patch({note});setNote('')}}>Add update</button></div></div>{suggestions.length>0&&<div className="drawer-section"><h3><Sparkles size={15}/> Similar resolved incidents</h3>{suggestions.map(row=><div className="similar-item" key={row.incident._id}><b>{row.incident.title}</b><span>{row.incident.service} · {Math.round(row.score*100)}% keyword overlap</span>{row.incident.fix&&<small>Fix: {row.incident.fix}</small>}</div>)}</div>}{error&&<div className="form-error">{error}</div>}{detail.status==='Resolved'&&<button className="secondary-btn report-download" onClick={()=>downloadReport(detail)}><Download size={14}/> Download postmortem report</button>}{admin&&<button className="delete-btn" onClick={del}>Delete incident</button>}</aside></div>}
-function downloadReport(item){const markdown=`# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt?new Date(item.resolvedAt).toLocaleString():'—'}\n\n## Summary\n${item.description}\n\n## Root cause\n${item.rootCause||'Not recorded'}\n\n## Fix and remediation\n${item.fix||'Not recorded'}\n\n## Investigation timeline\n${(item.timeline||[]).map(event=>`- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`).join('\n')}\n`;const blob=new Blob([markdown],{type:'text/markdown'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`postmortem-${String(item._id).slice(-6)}.md`;a.click();URL.revokeObjectURL(url)}
-function timeAgo(value){if(!value)return 'just now';const mins=Math.floor((Date.now()-new Date(value))/60000);if(mins<1)return 'just now';if(mins<60)return `${mins}m ago`;const hrs=Math.floor(mins/60);if(hrs<24)return `${hrs}h ago`;return `${Math.floor(hrs/24)}d ago`}
-export default App;
 
+function MetricCard({ icon, label, value, detail, tone }) {
+  return <article className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div className="metric-copy"><span>{label}</span><strong>{value ?? '—'}</strong><small>{detail}</small></div></article>;
+}
 
+function IncidentRow({ item, onClick }) {
+  return <tr className="incident-row" onClick={onClick} tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && onClick()}>
+    <td><div className="incident-title-cell"><span className={`severity-rail ${slug(item.severity)}`} /><span><strong>{item.title}</strong><small>#{String(item._id).slice(-6).toUpperCase()}</small></span></div></td>
+    <td><span className="service-name"><i className={`service-dot dot-${item.service.length % 4}`} />{item.service}</span></td>
+    <td><span className={`severity-badge ${slug(item.severity)}`}><i />{item.severity}</span></td>
+    <td><span className={`status-badge ${slug(item.status)}`}><i />{item.status}</span></td>
+    <td><span className="owner-cell"><span className="owner-avatar">{item.assignee === 'Unassigned' ? '—' : item.assignee.slice(0, 1).toUpperCase()}</span>{item.assignee || 'Unassigned'}</span></td>
+    <td><time className="updated-time">{timeAgo(item.updatedAt)}</time></td>
+    <td><ChevronRight size={16} className="row-chevron" /></td>
+  </tr>;
+}
+
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('engineer@postmortem.local');
+  const [password, setPassword] = useState('Engineer123!');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault(); setBusy(true); setError('');
+    try { onLogin(await request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })); }
+    catch (requestError) { setError(requestError.message); }
+    finally { setBusy(false); }
+  };
+  return <main className="login-page">
+    <div className="login-decoration decoration-one" /><div className="login-decoration decoration-two" />
+    <section className="login-card">
+      <div className="brand-lockup login-brand"><div className="brand-symbol"><Siren size={18} /></div><span>after<span className="brand-em">action</span></span></div>
+      <span className="login-overline">INCIDENT LEARNING PLATFORM</span>
+      <h1>Welcome back</h1><p className="login-subtitle">Sign in to your engineering workspace.</p>
+      <form onSubmit={submit} className="login-form">
+        <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label>
+        <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <button className="button button-primary login-submit" disabled={busy}>{busy && <LoaderCircle className="spin" size={16} />}Sign in <ArrowRight size={16} /></button>
+      </form>
+      <div className="demo-box"><div className="demo-shield"><Shield size={16} /></div><div><strong>Explore the demo workspace</strong><span>Engineer: engineer@postmortem.local</span><span>Admin: admin@postmortem.local</span><span>Password: Engineer123! / Admin123!</span></div></div>
+      <div className="login-foot">A clear record helps teams move forward.</div>
+    </section>
+  </main>;
+}
+
+function IncidentModal({ token, services, onClose, onCreated }) {
+  const [form, setForm] = useState({ title: '', description: '', service: services[0] || 'API Gateway', severity: 'High' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+  const submit = async (event) => {
+    event.preventDefault(); setBusy(true); setError('');
+    try { await request('/incidents', { token, method: 'POST', body: JSON.stringify(form) }); await onCreated(); }
+    catch (requestError) { setError(requestError.message); }
+    finally { setBusy(false); }
+  };
+  return <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <form className="dialog" onSubmit={submit}>
+      <div className="dialog-heading"><div><span className="dialog-overline">NEW INCIDENT</span><h2>Report an incident</h2><p>Share what you know. Your team can add investigation details later.</p></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19} /></button></div>
+      <label>Incident title<input name="title" value={form.title} onChange={update} minLength="5" maxLength="140" placeholder="e.g. Checkout requests are timing out" required /></label>
+      <label>Description<textarea name="description" value={form.description} onChange={update} minLength="15" maxLength="5000" rows="4" placeholder="Describe the impact, symptoms, and when it started." required /></label>
+      <div className="dialog-fields"><label>Service<select name="service" value={form.service} onChange={update}>{[...new Set([...services, 'API Gateway', 'Billing Engine', 'Job Scheduler', 'Other'])].map((item) => <option key={item}>{item}</option>)}</select></label><label>Severity<select name="severity" value={form.severity} onChange={update}>{['Critical', 'High', 'Medium', 'Low'].map((item) => <option key={item}>{item}</option>)}</select></label></div>
+      {error && <div className="form-error" role="alert">{error}</div>}
+      <div className="dialog-actions"><button type="button" className="button button-secondary" onClick={onClose}>Cancel</button><button className="button button-primary" disabled={busy}>{busy && <LoaderCircle className="spin" size={16} />}Create incident</button></div>
+    </form>
+  </div>;
+}
+
+function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted }) {
+  const [detail, setDetail] = useState(item);
+  const [note, setNote] = useState('');
+  const [cause, setCause] = useState(item.rootCause || '');
+  const [fix, setFix] = useState(item.fix || '');
+  const [assignee, setAssignee] = useState(item.assignee || '');
+  const [suggestions, setSuggestions] = useState([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { request(`/incidents/${item._id}/similar`, { token }).then((data) => setSuggestions(data.suggestions)).catch(() => {}); }, [item._id, token]);
+  const patch = async (body) => {
+    setBusy(true); setError('');
+    try { const data = await request(`/incidents/${item._id}`, { token, method: 'PATCH', body: JSON.stringify(body) }); setDetail(data.incident); await onChanged(); }
+    catch (requestError) { setError(requestError.message); }
+    finally { setBusy(false); }
+  };
+  const deleteIncident = async () => {
+    if (!window.confirm('Delete this incident permanently?')) return;
+    try { await request(`/incidents/${item._id}`, { token, method: 'DELETE' }); await onDeleted(); }
+    catch (requestError) { setError(requestError.message); }
+  };
+  const setStatus = (next) => next === 'Resolved' ? patch({ status: next, rootCause: cause, fix }) : patch({ status: next });
+
+  return <div className="overlay drawer-overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <aside className="detail-drawer" aria-label={`Incident details: ${detail.title}`}>
+      <div className="drawer-header"><div><span className="dialog-overline">INCIDENT · #{String(item._id).slice(-6).toUpperCase()}</span><h2>{detail.title}</h2></div><button className="icon-button" onClick={onClose} aria-label="Close details"><X size={19} /></button></div>
+      <div className="drawer-badges"><span className={`severity-badge ${slug(detail.severity)}`}><i />{detail.severity}</span><span className={`status-badge ${slug(detail.status)}`}><i />{detail.status}</span><span className="drawer-service">{detail.service}</span></div>
+      <p className="drawer-description">{detail.description}</p>
+      <div className="drawer-block"><div className="block-heading"><h3>Owner</h3><span>Keep responsibility clear</span></div><div className="owner-editor"><input value={assignee} onChange={(event) => setAssignee(event.target.value)} placeholder="Name or leave unassigned" aria-label="Incident owner" /><button className="button button-secondary" disabled={busy} onClick={() => patch({ assignee })}>Save</button></div></div>
+      <div className="drawer-block"><div className="block-heading"><h3>Status</h3><span>Update as the response progresses</span></div><div className="status-options">{['Open', 'Investigating', 'Mitigated', 'Resolved'].map((value) => <button key={value} className={detail.status === value ? 'chosen' : ''} onClick={() => setStatus(value)} disabled={busy}>{value}</button>)}</div></div>
+      <div className="drawer-block"><div className="block-heading"><h3>Resolution</h3><span>Cause and fix are required to resolve</span></div><label>Root cause<textarea rows="3" value={cause} onChange={(event) => setCause(event.target.value)} placeholder="What led to the incident?" /></label><label>Fix and remediation<textarea rows="3" value={fix} onChange={(event) => setFix(event.target.value)} placeholder="What restored service or prevents a repeat?" /></label><button className="button button-secondary" disabled={busy} onClick={() => patch({ rootCause: cause, fix })}>Save resolution notes</button></div>
+      <div className="drawer-block"><div className="block-heading"><h3>Investigation timeline</h3><span>Updates are attributed and timestamped</span></div><div className="timeline">{[...(detail.timeline || [])].reverse().map((event) => <div className="timeline-item" key={event._id}><i /><div><strong>{event.message}</strong><span>{event.actor} · {new Date(event.createdAt).toLocaleString()}</span></div></div>)}</div><div className="note-editor"><textarea value={note} onChange={(event) => setNote(event.target.value)} rows="2" placeholder="Add an investigation update…" aria-label="Investigation update" /><button className="button button-primary" disabled={!note.trim() || busy} onClick={async () => { await patch({ note }); setNote(''); }}>Add update</button></div></div>
+      {suggestions.length > 0 && <div className="drawer-block"><div className="block-heading"><h3><Sparkles size={16} /> Similar resolved incidents</h3><span>Matched by shared keywords</span></div>{suggestions.map((row) => <article className="similar-card" key={row.incident._id}><strong>{row.incident.title}</strong><span>{row.incident.service} · {Math.round(row.score * 100)}% keyword overlap</span>{row.incident.fix && <p>Fix: {row.incident.fix}</p>}</article>)}</div>}
+      {detail.status === 'Resolved' && <button className="button button-secondary report-button" onClick={() => downloadReport(detail)}><Download size={15} />Download postmortem report</button>}
+      {error && <div className="form-error" role="alert">{error}</div>}
+      {admin && <button className="delete-button" onClick={deleteIncident}>Delete incident</button>}
+    </aside>
+  </div>;
+}
+
+function downloadReport(item) {
+  const timeline = (item.timeline || []).map((event) => `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`).join('\n');
+  const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n\n## Summary\n${item.description}\n\n## Root cause\n${item.rootCause || 'Not recorded'}\n\n## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n`;
+  const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }));
+  const link = document.createElement('a'); link.href = url; link.download = `postmortem-${String(item._id).slice(-6)}.md`; link.click(); URL.revokeObjectURL(url);
+}
+
+function timeAgo(value) {
+  if (!value) return 'just now';
+  const minutes = Math.floor((Date.now() - new Date(value)) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}

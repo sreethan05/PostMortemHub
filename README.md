@@ -1,6 +1,6 @@
 # PostMortem Hub
 
-A blameless incident learning workspace for software teams. Report production incidents, coordinate investigation, capture the root cause and remediation, then reuse resolved postmortems when a similar failure returns.
+A blameless incident learning workspace for software teams, presented in the Afteraction operations interface. Report production incidents, coordinate investigation, capture the root cause and remediation, then reuse resolved postmortems when a similar failure returns.
 
 ## Features
 
@@ -9,7 +9,7 @@ A blameless incident learning workspace for software teams. Report production in
 - Resolution requires both root cause and fix.
 - Similar resolved incident suggestions use explainable keyword overlap.
 - Dashboard metrics for active/critical incidents, affected services, and average time to resolution.
-- Responsive dark operations dashboard with incident details and report-ready resolution notes.
+- Responsive, calm operations dashboard with readable incident tables, clear severity cues, and report-ready resolution notes.
 
 ## Stack and architecture
 
@@ -82,9 +82,8 @@ The assessment requires use of the Code0 VS Code extension. This repository is b
 - Similar incidents are matched using shared words rather than semantic meaning.
 - There is no automatic monitoring, alerting, or Slack/email integration.
 - The current data model supports one workspace.
-- The dashboard includes a sample pattern insight and service-health summary; richer aggregations can follow after the core workflow is validated.
+- The dashboard only shows metrics derived from stored incident records; monitoring integrations and richer service health history are future work.
 
 ## Screenshots and demo
 
-Capture a dashboard screenshot after starting the app and seeding the database, then add it under `docs/` before publishing. A short screen recording should show login, creating an incident, adding a timeline update, and resolving it with cause and fix.
-
+Before final assessment submission, capture a dashboard screenshot after starting the app and seeding the database, then add it under `docs/`. A short screen recording should show login, creating an incident, adding a timeline update, and resolving it with cause and fix.

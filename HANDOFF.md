@@ -26,3 +26,10 @@ No Code0 interactions recorded. The README and `CODE0_WORKLOG.md` explicitly mar
 - Use Code0 during development and document 3–5 real, independently verified activities.
 - Public repository created/preserved and pushed: https://github.com/sreethan05/PostMortemHub
 
+
+
+## Visual refresh
+- Replaced the dense dark dashboard with a spacious light incident console: clearer hierarchy, readable table, restrained green status palette, responsive layouts, and real database-backed summary data.
+- Removed sample insight/service figures that could be mistaken for live operational data.
+- Updated public README summary and page metadata to match the refreshed interface.
+- Visual browser inspection was interrupted by active user input; production build and existing tests pass, but do a final browser glance before screenshots.
