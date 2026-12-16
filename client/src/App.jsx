@@ -337,4 +337,4 @@ function timeAgo(value) {
   const days = Math.floor(hours / 24);
   if (days < 14) return `${days}d ago`;
   return new Date(value).toLocaleDateString();
-}\n
+}

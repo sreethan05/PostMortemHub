@@ -141,4 +141,4 @@ html{scroll-behavior:smooth;scroll-padding-top:120px}body{background:#080808;col
 .metric-copy>span{font-size:12px;color:#222;font-weight:650}
 .metric-copy small{margin-top:5px;font-size:10px;color:#777}
 .prompt-suggestions{display:none}
-@media(max-width:520px){.metric-card:nth-child(3){grid-column:1/-1}}\n
+@media(max-width:520px){.metric-card:nth-child(3){grid-column:1/-1}}
