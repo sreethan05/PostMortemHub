@@ -24,4 +24,5 @@ No Code0 interactions recorded. The README and `CODE0_WORKLOG.md` explicitly mar
 - Run a full browser workflow and refine any UI or accessibility issues.
 - Improve automated API workflow coverage, add screenshot/demo evidence, and verify clean setup from a fresh checkout.
 - Use Code0 during development and document 3–5 real, independently verified activities.
-- Review the repository, then create/publish a public GitHub repository once the user directs external publication.
+- Public repository created/preserved and pushed: https://github.com/sreethan05/PostMortemHub
+
