@@ -1,0 +1,492 @@
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, Download, LoaderCircle, Shield, Sparkles, X } from 'lucide-react';
+import { request } from '../api.js';
+import { formatElapsed } from '../analytics.js';
+
+const slug = (value = '') => value.toLowerCase().replaceAll(' ', '-');
+
+export function IncidentModal({ token, services, onClose, onCreated }) {
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    service: services[0] || 'API Gateway',
+    severity: 'High',
+  });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await request('/incidents', {
+        token,
+        method: 'POST',
+        body: JSON.stringify(form),
+      });
+      await onCreated();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="pm-overlay"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <form className="pm-dialog" onSubmit={submit}>
+        <div className="pm-dialog-head">
+          <div>
+            <span className="pm-overline">New Incident</span>
+            <h2>Report an incident</h2>
+            <p>Share what happened. Your team can assign owners and add timeline updates later.</p>
+          </div>
+          <button type="button" className="pm-icon-btn" onClick={onClose} aria-label="Close dialog">
+            <X size={18} />
+          </button>
+        </div>
+
+        <label className="pm-field">
+          Incident title
+          <input
+            name="title"
+            value={form.title}
+            onChange={update}
+            minLength="5"
+            maxLength="140"
+            placeholder="e.g. Checkout requests are timing out"
+            required
+          />
+        </label>
+
+        <label className="pm-field">
+          Description
+          <textarea
+            name="description"
+            value={form.description}
+            onChange={update}
+            minLength="15"
+            maxLength="5000"
+            rows="4"
+            placeholder="Describe the impact, symptoms, and when it started."
+            required
+          />
+        </label>
+
+        <div className="pm-field-grid">
+          <label className="pm-field">
+            Service
+            <select name="service" value={form.service} onChange={update}>
+              {[...new Set([...services, 'API Gateway', 'Billing Engine', 'Job Scheduler', 'Other'])].map(
+                (item) => (
+                  <option key={item}>{item}</option>
+                )
+              )}
+            </select>
+          </label>
+          <label className="pm-field">
+            Severity
+            <select name="severity" value={form.severity} onChange={update}>
+              {['Critical', 'High', 'Medium', 'Low'].map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {error && (
+          <div className="pm-alert pm-alert-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="pm-dialog-actions">
+          <button type="button" className="pm-btn pm-btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="pm-btn pm-btn-primary" disabled={busy}>
+            {busy && <LoaderCircle className="spin" size={15} />}
+            Create incident
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted }) {
+  const [detail, setDetail] = useState(item);
+  const [note, setNote] = useState('');
+  const [cause, setCause] = useState(item.rootCause || '');
+  const [fix, setFix] = useState(item.fix || '');
+  const [assignee, setAssignee] = useState(item.assignee || '');
+  const [suggestions, setSuggestions] = useState([]);
+  const [similarLoading, setSimilarLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setDetail(item);
+    setCause(item.rootCause || '');
+    setFix(item.fix || '');
+    setAssignee(item.assignee || '');
+    setError('');
+    setSimilarLoading(true);
+    let active = true;
+    request(`/incidents/${item._id}/similar`, { token })
+      .then((data) => {
+        if (active) setSuggestions(data.suggestions || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSimilarLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [item, token]);
+
+  const patch = async (body) => {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await request(`/incidents/${item._id}`, {
+        token,
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+      setDetail(data.incident);
+      await onChanged();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteIncident = async () => {
+    if (!window.confirm('Delete this incident permanently?')) return;
+    try {
+      await request(`/incidents/${item._id}`, { token, method: 'DELETE' });
+      await onDeleted();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const setStatus = (next) =>
+    next === 'Resolved'
+      ? patch({ status: next, rootCause: cause, fix })
+      : patch({ status: next });
+
+  return (
+    <div
+      className="pm-overlay pm-overlay-drawer"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <aside className="pm-drawer" aria-label={`Incident details: ${detail.title}`}>
+        <div className="pm-dialog-head">
+          <div>
+            <span className="pm-overline">
+              Incident &middot; #{String(item._id).slice(-6).toUpperCase()}
+            </span>
+            <h2>{detail.title}</h2>
+          </div>
+          <button type="button" className="pm-icon-btn" onClick={onClose} aria-label="Close details">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          <span className={`pm-pill-badge ${slug(detail.severity)}`}>
+            <i />
+            {detail.severity}
+          </span>
+          <span className={`pm-pill-badge ${slug(detail.status)}`}>
+            <i />
+            {detail.status}
+          </span>
+          <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>{detail.service}</span>
+        </div>
+
+        <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--ink-secondary)', margin: '0 0 12px' }}>
+          {detail.description}
+        </p>
+
+        {detail.recordType === 'public' && detail.sourceUrl && (
+          <a
+            className="pm-btn pm-btn-outline pm-btn-sm"
+            style={{ marginBottom: 10 }}
+            href={detail.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {detail.sourceLabel} &middot; Open original postmortem <ArrowUpRight size={14} />
+          </a>
+        )}
+
+        {detail.recordType === 'public' && (
+          <div className="pm-alert pm-alert-info" style={{ marginBottom: 12, fontSize: 12 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <Shield size={14} /> Public reference record &middot; read-only source example
+            </span>
+          </div>
+        )}
+
+        <div className="pm-analytics-box">
+          <div className="pm-drawer-block-head" style={{ marginBottom: 0 }}>
+            <h3>Incident analytics</h3>
+            <span>From recorded data</span>
+          </div>
+          <div className="pm-analytics-grid">
+            <div className="pm-analytics-cell">
+              <strong>{formatElapsed(detail.openedAt, detail.resolvedAt)}</strong>
+              <span>{detail.status === 'Resolved' ? 'Resolution time' : 'Time open'}</span>
+            </div>
+            <div className="pm-analytics-cell">
+              <strong>{detail.timeline?.length || 0}</strong>
+              <span>Timeline entries</span>
+            </div>
+            <div className="pm-analytics-cell">
+              <strong>{similarLoading ? '…' : suggestions.length}</strong>
+              <span>Related matches</span>
+            </div>
+          </div>
+        </div>
+
+        {detail.recordType === 'public' ? (
+          <div className="pm-drawer-block">
+            <div className="pm-drawer-block-head">
+              <h3>Source report details</h3>
+              <span>Summary &middot; see original for full report</span>
+            </div>
+            <div style={{ display: 'grid', gap: 12, fontSize: 13, color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+              <div>
+                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>Customer impact</strong>
+                <span>{detail.impact || detail.description}</span>
+              </div>
+              <div>
+                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>Root cause</strong>
+                <span>{detail.rootCause}</span>
+              </div>
+              {detail.contributingFactors && (
+                <div>
+                  <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>
+                    Contributing factors
+                  </strong>
+                  <span>{detail.contributingFactors}</span>
+                </div>
+              )}
+              <div>
+                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>
+                  Recovery and follow-up
+                </strong>
+                <span>{detail.fix}</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="pm-drawer-block">
+              <div className="pm-drawer-block-head">
+                <h3>Owner</h3>
+                <span>Keep responsibility clear</span>
+              </div>
+              <div className="pm-inline-row">
+                <input
+                  className="pm-auth-input"
+                  style={{ height: 38 }}
+                  value={assignee}
+                  onChange={(event) => setAssignee(event.target.value)}
+                  placeholder="Name or leave unassigned"
+                  aria-label="Incident owner"
+                />
+                <button
+                  type="button"
+                  className="pm-btn pm-btn-outline"
+                  disabled={busy}
+                  onClick={() => patch({ assignee })}
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+
+            <div className="pm-drawer-block">
+              <div className="pm-drawer-block-head">
+                <h3>Status</h3>
+                <span>Update response stage</span>
+              </div>
+              <div className="pm-status-pills">
+                {['Open', 'Investigating', 'Mitigated', 'Resolved'].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`pm-status-pill ${detail.status === value ? 'active' : ''}`}
+                    onClick={() => setStatus(value)}
+                    disabled={busy}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pm-drawer-block">
+              <div className="pm-drawer-block-head">
+                <h3>Resolution</h3>
+                <span>Cause and fix are required to resolve</span>
+              </div>
+              <label className="pm-field">
+                Root cause
+                <textarea
+                  rows="3"
+                  value={cause}
+                  onChange={(event) => setCause(event.target.value)}
+                  placeholder="What led to the incident?"
+                />
+              </label>
+              <label className="pm-field">
+                Fix and remediation
+                <textarea
+                  rows="3"
+                  value={fix}
+                  onChange={(event) => setFix(event.target.value)}
+                  placeholder="What restored service or prevents a repeat?"
+                />
+              </label>
+              <button
+                type="button"
+                className="pm-btn pm-btn-outline pm-btn-sm"
+                disabled={busy}
+                onClick={() => patch({ rootCause: cause, fix })}
+              >
+                Save resolution notes
+              </button>
+            </div>
+          </>
+        )}
+
+        <div className="pm-drawer-block">
+          <div className="pm-drawer-block-head">
+            <h3>Investigation timeline</h3>
+            <span>Attributed &amp; timestamped</span>
+          </div>
+          <div className="pm-timeline">
+            {[...(detail.timeline || [])].reverse().map((event, idx) => (
+              <div className="pm-timeline-item" key={event._id || idx}>
+                <strong>{event.message}</strong>
+                <span>
+                  {event.actor} &middot; {new Date(event.createdAt).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+          {detail.recordType !== 'public' && (
+            <div className="pm-inline-row" style={{ marginTop: 10 }}>
+              <textarea
+                className="pm-auth-input"
+                style={{ height: 'auto', padding: '10px 12px' }}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                rows="2"
+                placeholder="Add an investigation update…"
+                aria-label="Investigation update"
+              />
+              <button
+                type="button"
+                className="pm-btn pm-btn-primary"
+                disabled={!note.trim() || busy}
+                onClick={async () => {
+                  await patch({ note });
+                  setNote('');
+                }}
+              >
+                Add update
+              </button>
+            </div>
+          )}
+        </div>
+
+        {suggestions.length > 0 && (
+          <div className="pm-drawer-block">
+            <div className="pm-drawer-block-head">
+              <h3>
+                <Sparkles size={15} /> Similar resolved incidents
+              </h3>
+              <span>Shared keywords</span>
+            </div>
+            {suggestions.map((row) => (
+              <article className="pm-similar-card" key={row.incident._id}>
+                <strong>{row.incident.title}</strong>
+                <span>
+                  {row.incident.service} &middot; {Math.round(row.score * 100)}% keyword overlap
+                </span>
+                {row.incident.fix && <p>Fix: {row.incident.fix}</p>}
+              </article>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="pm-alert pm-alert-error" role="alert" style={{ marginTop: 12 }}>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', paddingTop: 14 }}>
+          {detail.status === 'Resolved' && (
+            <button
+              type="button"
+              className="pm-btn pm-btn-secondary"
+              onClick={() => downloadReport(detail)}
+            >
+              <Download size={14} /> Download postmortem report
+            </button>
+          )}
+          {admin && detail.recordType !== 'public' && (
+            <button
+              type="button"
+              className="pm-btn pm-btn-outline"
+              style={{ color: 'var(--danger)', borderColor: 'var(--danger-border)' }}
+              onClick={deleteIncident}
+            >
+              Delete incident
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+export function downloadReport(item) {
+  const timeline = (item.timeline || [])
+    .map((event) => `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`)
+    .join('\n');
+  const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n\n## Summary\n${item.description}\n\n${item.impact ? `## Impact\n${item.impact}\n\n` : ''}${item.rootCause ? `## Root cause\n${item.rootCause}\n\n` : ''}${item.contributingFactors ? `## Contributing factors\n${item.contributingFactors}\n\n` : ''}## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n${item.sourceUrl ? `\n## Original source\n${item.sourceLabel}: ${item.sourceUrl}\n` : ''}`;
+  const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `postmortem-${String(item._id).slice(-6)}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function timeAgo(value) {
+  if (!value) return 'just now';
+  const minutes = Math.floor((Date.now() - new Date(value)) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d ago`;
+  return new Date(value).toLocaleDateString();
+}
