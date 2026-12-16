@@ -3,6 +3,14 @@
 ## Project status
 PostMortem Hub is a MERN incident tracking MVP. The local development servers run on ports 4000 (API) and 5173 (client), with MongoDB on 27017.
 
+## Public source audit completed
+- Checked all three seeded examples against their linked primary postmortems and recorded factual coverage, UTC milestones, analytics duration basis, and source caveats in `PUBLIC_POSTMORTEM_AUDIT.md`.
+- Public incident records now carry impact and contributing-factor fields in addition to the description, cause, recovery/follow-up, timeline, and source URL.
+- Summaries preserve uncertainty in Cloudflare's 2023 explanation of the utility-transformer fault and distinguish service restoration from formal closure where the source provides both.
+- Re-seeded MongoDB; authenticated API checks confirmed all three records expose impact, contributing factors, source links, and detailed timelines.
+- `npm test`: all 13 tests pass. `npm run build --workspace client`: production build passes. `git diff --check`: clean.
+- Codex CLI review was attempted, but the local review subprocess could not run Git commands under its command policy; the changed files were reviewed manually and verified by the test/build/API checks above.
+
 ## Implemented
 - JWT login with engineer/admin roles, validation, incident CRUD, timeline updates, resolution cause/fix requirements, and similar-incident keyword matching.
 - Three source-linked, read-only public postmortem examples from Cloudflare and GitHub. Workspace metrics exclude these public references.

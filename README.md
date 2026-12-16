@@ -64,15 +64,17 @@ These accounts are for local assessment use only. Do not use them in a deployed 
 
 ## Public postmortem examples
 
-The seed script loads short summaries with links to the original reports. The linked reports remain the authoritative source:
+The seed script loads source-linked summaries of impact, cause, contributing factors, recovery timeline, and follow-up actions. They are paraphrased reference records, not full reproductions; the linked reports remain authoritative for the complete original details:
 
 - [Cloudflare outage on June 21, 2022](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022)
 - [GitHub October 21 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
 - [Cloudflare control plane and analytics outage postmortem](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
+See [`PUBLIC_POSTMORTEM_AUDIT.md`](PUBLIC_POSTMORTEM_AUDIT.md) for the fact-by-fact source audit, timeline basis, and qualifications recorded for each example.
+
 ## Import sanitized workspace data
 
-The local importer accepts a JSON array, or an object with an `incidents` array. Each record requires `title`, `description`, and `service`. Optional fields are `severity`, `status`, `assignee`, `reportedBy`, `rootCause`, `fix`, `openedAt`, `resolvedAt`, and `timeline`.
+The local importer accepts a JSON array, or an object with an `incidents` array. Each record requires `title`, `description`, and `service`. Optional fields are `severity`, `status`, `assignee`, `reportedBy`, `rootCause`, `impact`, `contributingFactors`, `fix`, `openedAt`, `resolvedAt`, and `timeline`.
 
 ```bash
 npm run import --workspace server -- ../path/to/sanitized-incidents.json

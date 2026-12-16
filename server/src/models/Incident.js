@@ -16,6 +16,8 @@ const incidentSchema = new mongoose.Schema({
   assignee: { type: String, default: 'Unassigned', trim: true, maxlength: 100 },
   reportedBy: { type: String, required: true },
   rootCause: { type: String, default: '' },
+  impact: { type: String, default: '', trim: true, maxlength: 5000 },
+  contributingFactors: { type: String, default: '', trim: true, maxlength: 5000 },
   fix: { type: String, default: '' },
   recordType: { type: String, enum: ['workspace', 'public'], default: 'workspace', index: true },
   sourceLabel: { type: String, default: '', trim: true, maxlength: 160 },

@@ -1,0 +1,35 @@
+# Public postmortem source audit
+
+The three seeded public records were checked against their linked primary reports. The application stores concise paraphrases of the incident facts; it does not reproduce the full articles. Each record links to the original, which remains authoritative. All times below are UTC.
+
+## Cloudflare network outage — June 21, 2022
+
+Source: [Cloudflare outage on June 21, 2022](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022)
+
+- **Impact:** 19 MCP data centers went offline. They represented 4% of Cloudflare's network; the outage impacted 50% of total requests. The source does not describe this figure as “at peak.”
+- **Cause:** While standardizing informational BGP communities on site-local prefixes, reordered policy terms placed `REJECT-THE-REST` ahead of site-local advertisement terms. Site-local prefixes were withdrawn, breaking direct access to affected locations and origins; Multimog could no longer forward between MCP servers, and smaller compute clusters overloaded.
+- **Timeline:** Rollout began at 03:56 on older-architecture sites, reached busy non-MCP locations at 06:17, and MCP spines at 06:27. The incident was declared at 06:32; root cause was understood and rollback began at 06:58. All affected sites were online at 07:42; the incident closed at 08:00 after reverts conflicted and caused intermittent recurrence.
+- **Recovery metric:** 75 minutes from outage start (06:27) to service restoration (07:42). Formal incident closure at 08:00 is preserved separately in the timeline.
+- **Change process and follow-up:** Cloudflare used a change request, dry run, peer review, and staggered rollout, but the steps were not small enough to catch the issue before it reached all spines; MCP sites were left until the final rollout stage. Responders also reverted one another's changes during recovery. Follow-up: MCP-specific rollout/testing, redesign of the policy statement, better rollout staggering, and automated commit-confirm rollback.
+
+## GitHub metadata service degradation — October 21–22, 2018
+
+Source: [October 21 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
+
+- **Impact:** A 43-second network partition during replacement of failing 100G optical equipment led to stale/inconsistent data and paused webhook and GitHub Pages processing. GitHub reported no user data loss, while manual reconciliation for a few seconds of unreplicated writes was still in progress when the report was published. More than five million webhook events and 80,000 Pages builds queued; about 200,000 webhook payloads expired and were dropped during recovery.
+- **Cause:** Orchestrator's Raft election promoted West Coast MySQL primaries after connectivity between the East Coast hub and primary data center failed. Unreplicated East Coast writes and nearly 40 minutes of West Coast writes left divergent data, preventing safe failback; East Coast applications also could not handle the cross-country latency.
+- **Recovery factors:** The plan began at 00:05 on October 22. Backup restoration started at 00:41; several clusters had been restored by 06:51. Primaries returned East at 11:12, but delayed replicas caused inconsistent reads. Additional read replicas helped replication catch up. Replicas synchronized and the original topology returned at 16:24; backlog processing began at 16:45; the site returned to green at 23:03. Backup restore involved multi-terabyte data and took hours. Backups were tested daily, but a full cluster rebuild had not previously been needed.
+- **Recovery metric:** 24 hours 11 minutes, from 22:52 on October 21 to 23:03 on October 22.
+- **Follow-up:** Prevent cross-region primary promotion, pursue active/active/active N+1 data-center redundancy, improve component-level status communication and recovery estimates, and strengthen failure testing with fault injection/chaos engineering.
+
+## Cloudflare control plane and analytics outage — November 2–4, 2023
+
+Source: [Post mortem on Cloudflare Control Plane and Analytics Outage](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+
+- **Impact:** PDX-04 was the largest of Cloudflare's three Oregon facilities and housed its largest analytics cluster and more than one-third of its high-availability cluster machines; Cloudflare consumed about 10% of the facility's capacity. Network traffic and security services continued to work, though dashboard/API changes could fail; raw logs were unavailable for most customers. Most dashboard/API analytics had no loss due to EU replicas, but some non-EU datasets had persistent gaps. Most Logpush logs for the event were not processed and were not recoverable.
+- **Power cause and uncertainty:** PGE maintenance affected one feed at 08:50; Flexential switched to generators without notifying Cloudflare. A ground fault occurred around 11:40 and protective systems shut down generators. Cloudflare said it could not confirm with PGE or Flexential which transformer was involved or whether the earlier maintenance caused the fault; it also had no confirmed explanation for using generators alongside the remaining feed. UPS batteries began failing after about four minutes. The first Cloudflare notification from Flexential came at 12:28.
+- **Recovery obstacles (unconfirmed by the provider):** Cloudflare said employee accounts indicated generators had to be manually restarted after circuits tripped, access control lacked battery backup, and the overnight shift lacked an experienced electrical/operations expert. Cloudflare explicitly said it had not received official confirmation of these explanations.
+- **Software contributors:** Kafka and ClickHouse, needed by some services in the high-availability cluster, were available only in PDX-04. Cloudflare had not tested shutting down the entire facility and did not require every generally available product to use the high-availability cluster.
+- **Timeline:** Generators restarted with partial power at 12:48; breaker failures delayed restoration. Cloudflare chose European disaster recovery at 13:40 and started the first services there at 13:43; API rate limiting controlled a thundering herd, and most migrated services stabilized at 17:57. Clean power was confirmed at 22:48. Cloudflare waited until the next morning to resume PDX-04 restoration to reduce the risk of mistakes, then bootstrapped the facility; rebuilding configuration management took three hours and individual servers took 10 minutes to two hours. All services were restored November 4 at 04:25.
+- **Recovery metric:** 40 hours 41 minutes, from 11:44 on November 2 to 04:25 on November 4. The 17:57 milestone means most migrated services stabilized, not that every product or log service was restored.
+- **Follow-up:** Cloudflare's “Code Orange” plan covered core-facility dependency reduction, HA/DR requirements for GA products, complete-facility chaos tests, data-center audits, blast-radius reduction, and a logging/analytics DR plan.

@@ -38,3 +38,8 @@ Local Docker Compose for reproducible review; hosted deployment can be added aft
 
 ## Constraints
 Code0 usage notes must document only real extension interactions and independently verified outcomes. Similarity is keyword-based, single-organization, and there is no monitoring/alerting integration.
+
+## Public source record verification
+- Public examples are paraphrases with primary-source links, never presented as full copies of the original reports.
+- Audit each source for impact, root cause confidence, contributing factors, recovery milestones, and corrective actions before changing seeded records.
+- Keep source-reported uncertainty explicit; do not turn a hypothesis into a confirmed cause or invent timeline timestamps.

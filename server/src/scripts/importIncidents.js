@@ -28,6 +28,8 @@ const normalized = records.map((item, index) => {
     assignee: item.assignee || 'Unassigned',
     reportedBy: item.reportedBy || 'Imported workspace record',
     rootCause: item.rootCause || '',
+    impact: item.impact || '',
+    contributingFactors: item.contributingFactors || '',
     fix: item.fix || '',
     recordType: 'workspace',
     sourceLabel: 'Imported workspace incident',
