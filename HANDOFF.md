@@ -33,3 +33,15 @@ No Code0 interactions recorded. The README and `CODE0_WORKLOG.md` explicitly mar
 - Removed sample insight/service figures that could be mistaken for live operational data.
 - Updated public README summary and page metadata to match the refreshed interface.
 - Visual browser inspection was interrupted by active user input; production build and existing tests pass, but do a final browser glance before screenshots.
+
+
+## Public cases and data separation
+- Added three summaries based on primary public postmortems (Cloudflare 2022, GitHub 2018, Cloudflare 2023), each with a source URL and read-only UI/API behavior.
+- Seeded DB now removes the four earlier fictional incidents and upserts only the public case examples alongside the demo accounts.
+- Workspace metrics exclude public cases. Added a source filter and a local JSON importer for workspace incident records.
+- User asked us to use only created examples for now; no private workspace records were supplied or fabricated.
+
+## Latest UI direction
+- User provided Meta developer portal screenshots as the visual target: black masthead, white rounded workspace, spacious left navigation, gray content panels, and bright blue primary actions.
+- Reworked the live PostMortem Hub shell and overview to follow those layout and color cues while retaining original product branding and incident workflows.
+- Latest check: `npm test` passes (8 tests) and `npm run build --workspace client` succeeds. Browser visual review of this latest iteration is pending.\n

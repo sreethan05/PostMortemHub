@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Check, ChevronDown,
-  ChevronLeft, ChevronRight, CircleHelp, Clock3, Download, Filter, Gauge,
-  LoaderCircle, LogOut, Menu, Plus, Search, Settings2, Shield, Siren,
-  Sparkles, X, Zap,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown,
+  ChevronLeft, ChevronRight, Clock3, Download, Filter, Gauge,
+  LoaderCircle, LogOut, Menu, Plus, Settings2, Shield, Siren,
+  Sparkles, X,
 } from 'lucide-react';
 import { request } from './api.js';
+import { parseIncidentPrompt } from './search.js';
 
 const getSavedSession = () => {
   try { return JSON.parse(localStorage.getItem('pmh-session') || 'null'); }
@@ -21,6 +22,7 @@ export default function App() {
   const [status, setStatus] = useState('');
   const [severity, setSeverity] = useState('');
   const [service, setService] = useState('');
+  const [recordType, setRecordType] = useState('');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -30,13 +32,15 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [promptText, setPromptText] = useState('');
+  const [asked, setAsked] = useState('');
 
   const load = useCallback(async () => {
     if (!session) return;
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams({ q: query, status, severity, service, page: String(page), limit: '10' });
+      const params = new URLSearchParams({ q: query, status, severity, service, recordType, page: String(page), limit: '10' });
       const [list, summary] = await Promise.all([
         request(`/incidents?${params}`, { token: session.token }),
         request('/incidents/metrics', { token: session.token }),
@@ -50,7 +54,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [page, query, service, session, severity, status]);
+  }, [page, query, recordType, service, session, severity, status]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -71,6 +75,20 @@ export default function App() {
     await load();
     notify(message);
   };
+  const askHistory = (value = promptText) => {
+    const text = value.trim();
+    if (!text) return;
+    setAsked(text);
+    setPromptText('');
+    const filters = parseIncidentPrompt(text);
+    setSeverity(filters.severity);
+    setStatus(filters.status);
+    setQuery(filters.query);
+    setService('');
+    setRecordType('');
+    setPage(1);
+    window.setTimeout(() => document.querySelector('.incident-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  };
   const services = useMemo(() => [...new Set(incidents.map((item) => item.service))].sort(), [incidents]);
   const rangeStart = total === 0 ? 0 : (page - 1) * 10 + 1;
   const rangeEnd = Math.min(page * 10, total);
@@ -79,19 +97,17 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <header className="portal-header">
+        <button className="portal-menu" onClick={() => setNavOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+        <div className="portal-brand"><span className="portal-brand-mark"><Activity size={19} /></span><span>PostMortem <b>Hub</b></span></div>
+        <nav className="portal-links" aria-label="Product navigation">
+          <button onClick={() => { setStatus(''); setSeverity(''); setPage(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Dashboard</button>
+          <button onClick={() => { setStatus(''); setPage(1); document.querySelector('#incidents')?.scrollIntoView({ behavior: 'smooth' }); }}>Incidents</button>
+          <button onClick={() => { setStatus('Resolved'); setPage(1); document.querySelector('#incidents')?.scrollIntoView({ behavior: 'smooth' }); }}>Postmortems</button>
+        </nav>
+      </header>
       <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}>
-        <div className="brand-lockup">
-          <div className="brand-symbol"><Siren size={18} strokeWidth={2.2} /></div>
-          <span>after<span className="brand-em">action</span></span>
-          <button className="mobile-close icon-button" onClick={() => setNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
-        </div>
-
-        <div className="workspace-switcher">
-          <div className="workspace-avatar">N</div>
-          <div className="workspace-copy"><strong>Northstar</strong><span>Engineering workspace</span></div>
-          <ChevronDown size={16} />
-        </div>
-
+        <div className="sidebar-mobile-heading"><button className="icon-button" onClick={() => setNavOpen(false)} aria-label="Close navigation"><X size={18} /></button></div>
         <div className="nav-caption">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Main navigation">
           <button className="nav-link selected" onClick={() => { setStatus(''); setPage(1); }}><Gauge size={17} />Overview</button>
@@ -109,11 +125,6 @@ export default function App() {
         </div>
 
         <div className="sidebar-bottom">
-          <button className="help-card" onClick={() => notify('Need help? See the setup and workflow guide in the project README.')}>
-            <span className="help-symbol"><CircleHelp size={16} /></span>
-            <span><strong>Need a hand?</strong><small>Open the help guide</small></span>
-            <ArrowUpRight size={15} />
-          </button>
           <div className="profile-card">
             <div className="profile-avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
             <div className="profile-copy"><strong>{session.user.name}</strong><span>{session.user.role === 'admin' ? 'Administrator' : 'Engineer'}</span></div>
@@ -123,33 +134,29 @@ export default function App() {
       </aside>
 
       <main className="main-area">
-        <header className="topbar">
-          <button className="mobile-menu icon-button" onClick={() => setNavOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
-          <div className="breadcrumb"><span>Northstar</span><span className="crumb-separator">/</span><strong>Overview</strong></div>
-          <div className="topbar-actions">
-            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search incidents" aria-label="Search incidents" /><kbd>⌘ K</kbd></label>
-            <button className="icon-button notification-button" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}><Bell size={18} /><i /></button>
-            <div className="small-profile-avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
-          </div>
-        </header>
-
         <div className="page-content">
-          <section className="page-heading">
+          <section className="page-heading conversation-heading">
             <div>
-              <div className="overline"><span className="online-dot" />LIVE WORKSPACE</div>
-              <h1>Incident overview</h1>
-              <p>See what needs attention and what your team has learned.</p>
+              <h1>Dashboard</h1>
+              <p>Production incidents and sourced public reports.</p>
             </div>
             <button className="button button-primary" onClick={() => setModalOpen(true)}><Plus size={17} />Report incident</button>
           </section>
 
+          <form className="ask-panel" onSubmit={(event) => { event.preventDefault(); askHistory(); }}>
+            <div className="ask-mark"><Sparkles size={19} /></div>
+            <div className="ask-main">
+              <label htmlFor="incident-question">Search incident history</label>
+              <div className="ask-input-row"><input id="incident-question" value={promptText} onChange={(event) => setPromptText(event.target.value)} placeholder="Search a service, symptom, or fix…" /><button className="ask-submit" disabled={!promptText.trim()} aria-label="Search incident history"><ArrowRight size={18} /></button></div>
+            </div>
+          </form>
+          {asked && <div className="search-answer"><div className="answer-check"><Check size={15} /></div><div><strong>Records matching “{asked}”</strong><span>{total} {total === 1 ? 'incident' : 'incidents'} from your saved history · matched by words in titles and descriptions</span></div><button onClick={() => { setAsked(''); setQuery(''); setStatus(''); setSeverity(''); setPage(1); }}>Clear search</button></div>}
           {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={load}>Try again</button></div>}
 
-          <section className="metric-grid" aria-label="Incident summary">
-            <MetricCard icon={<Activity size={17} />} label="Open incidents" value={metrics.open} detail="Across all services" tone="blue" />
-            <MetricCard icon={<Siren size={17} />} label="Critical incidents" value={metrics.critical} detail={metrics.critical ? 'Needs immediate attention' : 'No critical incidents'} tone={metrics.critical ? 'rose' : 'green'} />
-            <MetricCard icon={<Clock3 size={17} />} label="Avg. resolution" value={metrics.avgResolutionHours ? `${metrics.avgResolutionHours}h` : '—'} detail="Resolved incidents" tone="violet" />
-            <MetricCard icon={<Zap size={17} />} label="Affected services" value={metrics.services} detail="With open incidents" tone="amber" />
+          <section id="summary" className="metric-grid" aria-label="Incident summary">
+            <MetricCard icon={<Check size={17} />} label="Public postmortems" value={incidents.filter((item) => item.recordType === 'public').length} detail="Sourced reference reports" tone="blue" />
+            <MetricCard icon={<Activity size={17} />} label="Open incidents" value={metrics.open ?? 0} detail="In this workspace" tone="green" />
+            <MetricCard icon={<Clock3 size={17} />} label="Services covered" value={new Set(incidents.map((item) => item.service)).size} detail="Across visible reports" tone="violet" />
           </section>
 
           {metrics.critical > 0 && (
@@ -160,10 +167,10 @@ export default function App() {
             </div>
           )}
 
-          <section className="incident-section">
+          <section id="incidents" className="incident-section">
             <div className="section-header">
-              <div><h2>Incidents</h2><p>Your team’s active and resolved work.</p></div>
-              <button className="button button-secondary" onClick={() => { setQuery(''); setStatus(''); setSeverity(''); setService(''); setPage(1); }}><Settings2 size={15} />Clear filters</button>
+              <div><h2>Incidents</h2><p>Workspace records and public postmortems</p></div>
+              {(query || status || severity || service || recordType) && <button className="button button-secondary" onClick={() => { setQuery(''); setStatus(''); setSeverity(''); setService(''); setRecordType(''); setAsked(''); setPage(1); }}><Settings2 size={15} />Clear filters</button>}
             </div>
             <div className="table-toolbar">
               <div className="filter-tabs" role="tablist" aria-label="Filter by status">
@@ -174,7 +181,7 @@ export default function App() {
               </div>
               <div className="table-filters">
                 <label className="select-filter"><Filter size={14} /><select value={severity} onChange={(event) => { setSeverity(event.target.value); setPage(1); }} aria-label="Filter severity"><option value="">Any severity</option>{['Critical', 'High', 'Medium', 'Low'].map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
-                <label className="select-filter service-filter"><select value={service} onChange={(event) => { setService(event.target.value); setPage(1); }} aria-label="Filter service"><option value="">Any service</option>{services.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
+                <label className="select-filter source-filter"><select value={recordType} onChange={(event) => { setRecordType(event.target.value); setPage(1); }} aria-label="Filter record source"><option value="">All sources</option><option value="workspace">Workspace incidents</option><option value="public">Public reports</option></select><ChevronDown size={14} /></label>
               </div>
             </div>
 
@@ -191,23 +198,6 @@ export default function App() {
             <div className="table-footer"><span>Showing <strong>{rangeStart}–{rangeEnd}</strong> of <strong>{total}</strong> incidents</span><div className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page"><ChevronLeft size={15} /></button><span>Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="Next page"><ChevronRight size={15} /></button></div></div>
           </section>
 
-          <section className="activity-section">
-            <div className="section-header"><div><h2>Recent activity</h2><p>The latest updates across your incidents.</p></div><span className="activity-label"><span />Live updates</span></div>
-            <div className="activity-list">
-              {incidents.slice(0, 4).map((item) => {
-                const event = item.timeline?.at(-1);
-                return <button className="activity-row" key={item._id} onClick={() => setSelected(item)}>
-                  <span className={`activity-marker ${slug(item.status)}`}>{item.status === 'Resolved' ? <Check size={14} /> : <Activity size={14} />}</span>
-                  <span className="activity-description"><strong>{event?.message || 'Incident reported'}</strong><small>{item.title} · {event?.actor || item.reportedBy}</small></span>
-                  <time>{timeAgo(event?.createdAt || item.updatedAt)}</time>
-                  <ChevronRight size={15} />
-                </button>;
-              })}
-              {!incidents.length && !loading && <div className="activity-empty">No activity yet. New incident updates will show here.</div>}
-            </div>
-          </section>
-
-          <footer className="page-footer"><span>Afteraction <i>·</i> Learn from every incident.</span><span className="api-status"><i />API connected</span></footer>
         </div>
       </main>
 
@@ -219,17 +209,17 @@ export default function App() {
 }
 
 function MetricCard({ icon, label, value, detail, tone }) {
-  return <article className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div className="metric-copy"><span>{label}</span><strong>{value ?? '—'}</strong><small>{detail}</small></div></article>;
+  return <article className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div className="metric-copy"><strong>{value ?? '—'}</strong><span>{label}</span><small>{detail}</small></div></article>;
 }
 
 function IncidentRow({ item, onClick }) {
   return <tr className="incident-row" onClick={onClick} tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && onClick()}>
-    <td><div className="incident-title-cell"><span className={`severity-rail ${slug(item.severity)}`} /><span><strong>{item.title}</strong><small>#{String(item._id).slice(-6).toUpperCase()}</small></span></div></td>
+    <td><div className="incident-title-cell"><span className={`severity-rail ${slug(item.severity)}`} /><span><strong>{item.title}</strong><small>#{String(item._id).slice(-6).toUpperCase()}{item.recordType === 'public' && <span className="public-label">Public report</span>}</small></span></div></td>
     <td><span className="service-name"><i className={`service-dot dot-${item.service.length % 4}`} />{item.service}</span></td>
     <td><span className={`severity-badge ${slug(item.severity)}`}><i />{item.severity}</span></td>
     <td><span className={`status-badge ${slug(item.status)}`}><i />{item.status}</span></td>
     <td><span className="owner-cell"><span className="owner-avatar">{item.assignee === 'Unassigned' ? '—' : item.assignee.slice(0, 1).toUpperCase()}</span>{item.assignee || 'Unassigned'}</span></td>
-    <td><time className="updated-time">{timeAgo(item.updatedAt)}</time></td>
+    <td><time className="updated-time">{item.recordType === 'public' ? new Date(item.resolvedAt || item.openedAt).toLocaleDateString() : timeAgo(item.updatedAt)}</time></td>
     <td><ChevronRight size={16} className="row-chevron" /></td>
   </tr>;
 }
@@ -314,14 +304,18 @@ function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted }) {
       <div className="drawer-header"><div><span className="dialog-overline">INCIDENT · #{String(item._id).slice(-6).toUpperCase()}</span><h2>{detail.title}</h2></div><button className="icon-button" onClick={onClose} aria-label="Close details"><X size={19} /></button></div>
       <div className="drawer-badges"><span className={`severity-badge ${slug(detail.severity)}`}><i />{detail.severity}</span><span className={`status-badge ${slug(detail.status)}`}><i />{detail.status}</span><span className="drawer-service">{detail.service}</span></div>
       <p className="drawer-description">{detail.description}</p>
-      <div className="drawer-block"><div className="block-heading"><h3>Owner</h3><span>Keep responsibility clear</span></div><div className="owner-editor"><input value={assignee} onChange={(event) => setAssignee(event.target.value)} placeholder="Name or leave unassigned" aria-label="Incident owner" /><button className="button button-secondary" disabled={busy} onClick={() => patch({ assignee })}>Save</button></div></div>
-      <div className="drawer-block"><div className="block-heading"><h3>Status</h3><span>Update as the response progresses</span></div><div className="status-options">{['Open', 'Investigating', 'Mitigated', 'Resolved'].map((value) => <button key={value} className={detail.status === value ? 'chosen' : ''} onClick={() => setStatus(value)} disabled={busy}>{value}</button>)}</div></div>
-      <div className="drawer-block"><div className="block-heading"><h3>Resolution</h3><span>Cause and fix are required to resolve</span></div><label>Root cause<textarea rows="3" value={cause} onChange={(event) => setCause(event.target.value)} placeholder="What led to the incident?" /></label><label>Fix and remediation<textarea rows="3" value={fix} onChange={(event) => setFix(event.target.value)} placeholder="What restored service or prevents a repeat?" /></label><button className="button button-secondary" disabled={busy} onClick={() => patch({ rootCause: cause, fix })}>Save resolution notes</button></div>
-      <div className="drawer-block"><div className="block-heading"><h3>Investigation timeline</h3><span>Updates are attributed and timestamped</span></div><div className="timeline">{[...(detail.timeline || [])].reverse().map((event) => <div className="timeline-item" key={event._id}><i /><div><strong>{event.message}</strong><span>{event.actor} · {new Date(event.createdAt).toLocaleString()}</span></div></div>)}</div><div className="note-editor"><textarea value={note} onChange={(event) => setNote(event.target.value)} rows="2" placeholder="Add an investigation update…" aria-label="Investigation update" /><button className="button button-primary" disabled={!note.trim() || busy} onClick={async () => { await patch({ note }); setNote(''); }}>Add update</button></div></div>
+      {detail.recordType === 'public' && <a className="source-link" href={detail.sourceUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={14} />{detail.sourceLabel} · Open original postmortem</a>}
+      {detail.recordType === 'public' && <div className="read-only-note"><Shield size={15} /> Public reference record · read-only source example</div>}
+      {detail.recordType === 'public' ? <div className="drawer-block public-resolution"><div className="block-heading"><h3>Published resolution</h3><span>Details from the linked report</span></div><div><strong>Root cause</strong><p>{detail.rootCause}</p></div><div><strong>Remediation</strong><p>{detail.fix}</p></div></div> : <>
+        <div className="drawer-block"><div className="block-heading"><h3>Owner</h3><span>Keep responsibility clear</span></div><div className="owner-editor"><input value={assignee} onChange={(event) => setAssignee(event.target.value)} placeholder="Name or leave unassigned" aria-label="Incident owner" /><button className="button button-secondary" disabled={busy} onClick={() => patch({ assignee })}>Save</button></div></div>
+        <div className="drawer-block"><div className="block-heading"><h3>Status</h3><span>Update as the response progresses</span></div><div className="status-options">{['Open', 'Investigating', 'Mitigated', 'Resolved'].map((value) => <button key={value} className={detail.status === value ? 'chosen' : ''} onClick={() => setStatus(value)} disabled={busy}>{value}</button>)}</div></div>
+        <div className="drawer-block"><div className="block-heading"><h3>Resolution</h3><span>Cause and fix are required to resolve</span></div><label>Root cause<textarea rows="3" value={cause} onChange={(event) => setCause(event.target.value)} placeholder="What led to the incident?" /></label><label>Fix and remediation<textarea rows="3" value={fix} onChange={(event) => setFix(event.target.value)} placeholder="What restored service or prevents a repeat?" /></label><button className="button button-secondary" disabled={busy} onClick={() => patch({ rootCause: cause, fix })}>Save resolution notes</button></div>
+      </>}
+      <div className="drawer-block"><div className="block-heading"><h3>Investigation timeline</h3><span>Updates are attributed and timestamped</span></div><div className="timeline">{[...(detail.timeline || [])].reverse().map((event) => <div className="timeline-item" key={event._id}><i /><div><strong>{event.message}</strong><span>{event.actor} · {new Date(event.createdAt).toLocaleString()}</span></div></div>)}</div>{detail.recordType !== 'public' && <div className="note-editor"><textarea value={note} onChange={(event) => setNote(event.target.value)} rows="2" placeholder="Add an investigation update…" aria-label="Investigation update" /><button className="button button-primary" disabled={!note.trim() || busy} onClick={async () => { await patch({ note }); setNote(''); }}>Add update</button></div>}</div>
       {suggestions.length > 0 && <div className="drawer-block"><div className="block-heading"><h3><Sparkles size={16} /> Similar resolved incidents</h3><span>Matched by shared keywords</span></div>{suggestions.map((row) => <article className="similar-card" key={row.incident._id}><strong>{row.incident.title}</strong><span>{row.incident.service} · {Math.round(row.score * 100)}% keyword overlap</span>{row.incident.fix && <p>Fix: {row.incident.fix}</p>}</article>)}</div>}
       {detail.status === 'Resolved' && <button className="button button-secondary report-button" onClick={() => downloadReport(detail)}><Download size={15} />Download postmortem report</button>}
       {error && <div className="form-error" role="alert">{error}</div>}
-      {admin && <button className="delete-button" onClick={deleteIncident}>Delete incident</button>}
+      {admin && detail.recordType !== 'public' && <button className="delete-button" onClick={deleteIncident}>Delete incident</button>}
     </aside>
   </div>;
 }
@@ -340,5 +334,7 @@ function timeAgo(value) {
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d ago`;
+  return new Date(value).toLocaleDateString();
+}\n

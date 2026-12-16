@@ -1,51 +1,50 @@
 # PostMortem Hub
 
-A blameless incident learning workspace for software teams, presented in the Afteraction operations interface. Report production incidents, coordinate investigation, capture the root cause and remediation, then reuse resolved postmortems when a similar failure returns.
+PostMortem Hub is a blameless incident-learning workspace. Search incident history through a conversation-first interface, coordinate investigations, record causes and fixes, and compare team issues with attributed public postmortems.
 
 ## Features
 
-- Engineer and admin sign-in with role-based incident deletion.
-- Incident creation, status lifecycle, assignment, search, severity filters, and timeline updates.
-- Resolution requires both root cause and fix.
-- Similar resolved incident suggestions use explainable keyword overlap.
-- Dashboard metrics for active/critical incidents, affected services, and average time to resolution.
-- Responsive, calm operations dashboard with readable incident tables, clear severity cues, and report-ready resolution notes.
+- Engineer and admin sign-in with role-based access.
+- Report incidents, assign owners, update statuses, and record timestamped investigation notes.
+- Require a root cause and fix before resolving a workspace incident.
+- Search/filter by words, status, severity, service, and record source.
+- Ask-style search prompts map to transparent filters and keyword search over saved records.
+- Similar incidents show the source record and explain keyword overlap.
+- Public postmortems are attributed and read-only; workspace incidents remain separate and editable.
+- Workspace dashboard metrics exclude public examples.
+- Export resolved workspace incidents as Markdown postmortems.
 
 ## Stack and architecture
 
-React + Vite → Express/Node REST API → MongoDB/Mongoose. The API validates workflow rules and owns auth and role checks; the client is a separate workspace.
+React + Vite → Express/Node REST API → MongoDB/Mongoose. The backend owns validation, lifecycle rules, authentication, and role checks.
 
 ```text
-client/src/             React UI and API client
+client/src/             React interface, prompt parser, and API client
 server/src/models/      Mongoose schemas and indexes
 server/src/routes/      Login and incident REST endpoints
 server/src/middleware/  Authentication and error handling
 server/src/services/    Similarity matching
-server/src/scripts/     Demo data seeding
+server/src/scripts/     Public case seeding and local workspace JSON import
 ```
 
 ## Requirements
 
 - Node.js 20 or newer and npm.
-- MongoDB locally, or a MongoDB Atlas database.
+- MongoDB locally or MongoDB Atlas.
 
-## Setup
+## Setup and run
 
 1. Copy `server/.env.example` to `server/.env`.
-2. Set `MONGODB_URI` to your database and replace `JWT_SECRET` with a long random value. Docker users can start the database with `docker compose up -d mongo`.
-3. Install dependencies from the project root:
+2. Set `MONGODB_URI` and a long random `JWT_SECRET` in `server/.env`.
+3. Start MongoDB. With Docker, run `docker compose up -d mongo`.
+4. From the project root, install dependencies and seed public reference cases plus demo accounts:
 
    ```bash
    npm install
-   ```
-
-4. Seed demo users and sample incidents:
-
-   ```bash
    npm run seed --workspace server
    ```
 
-5. Run the API and React app together:
+5. Run the API and web app:
 
    ```bash
    npm run dev
@@ -55,35 +54,52 @@ Open <http://localhost:5173>. The API health endpoint is <http://localhost:4000/
 
 ## Demo accounts
 
-The seed script creates these local demo accounts:
-
 | Role | Email | Password |
 |---|---|---|
 | Engineer | `engineer@postmortem.local` | `Engineer123!` |
 | Admin | `admin@postmortem.local` | `Admin123!` |
 
-These are for local assessment use only. Do not reuse them in a deployed environment.
+These accounts are for local assessment use only. Do not use them in a deployed environment.
 
-## Verification
+## Public postmortem examples
+
+The seed script loads short summaries with links to the original reports. The linked reports remain the authoritative source:
+
+- [Cloudflare outage on June 21, 2022](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022)
+- [GitHub October 21 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
+- [Cloudflare control plane and analytics outage postmortem](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+
+## Import sanitized workspace data
+
+The local importer accepts a JSON array, or an object with an `incidents` array. Each record requires `title`, `description`, and `service`. Optional fields are `severity`, `status`, `assignee`, `reportedBy`, `rootCause`, `fix`, `openedAt`, `resolvedAt`, and `timeline`.
+
+```bash
+npm run import --workspace server -- ../path/to/sanitized-incidents.json
+```
+
+The path is resolved from the `server/` directory. Imported records are marked as workspace incidents and written only to the configured MongoDB database. Keep private exports out of Git. If an export uses a different shape, map the sanitized sample before importing it. Remove customer identifiers, credentials, and secrets before sharing a sample.
+
+## Tests and verification
 
 ```bash
 npm test
 npm run build --workspace client
+npm audit --omit=dev
 ```
 
-The backend and client test suites cover similarity/tokenization behavior and API-client auth/error handling. The React production build was verified. A live MongoDB API smoke run also verified login, create, resolution validation, similar matches, role-restricted deletion, and admin deletion.
+The test suites cover prompt parsing, API-client auth/error handling, and keyword similarity. A live MongoDB smoke run has also checked login, incident creation, resolution validation, similar matches, role-restricted deletion, source-linked public records, and workspace-only metrics.
 
 ## Code0 development experience
 
-The assessment requires use of the Code0 VS Code extension. This repository is being built with an AI assistant, but no Code0 interaction has been recorded yet. I will not claim Code0 work that did not happen. Before submission, use the Code0 extension on 3–5 tasks, record its suggestion, independently verify the result, and update `CODE0_WORKLOG.md` with accurate details.
+The assessment requires Code0 usage. The current `CODE0_WORKLOG.md` explicitly marks Code0 activities as pending; only real extension use should be added there. Before submission, record 3–5 tasks, what Code0 contributed, what you independently verified, and the final outcome.
 
 ## Known limitations
 
-- Similar incidents are matched using shared words rather than semantic meaning.
+- Similar-incident suggestions use keyword overlap, not semantic meaning.
 - There is no automatic monitoring, alerting, or Slack/email integration.
-- The current data model supports one workspace.
-- The dashboard only shows metrics derived from stored incident records; monitoring integrations and richer service health history are future work.
+- The data model supports a single workspace.
+- The import command currently accepts JSON; map CSV exports to the JSON fields first.
 
 ## Screenshots and demo
 
-Before final assessment submission, capture a dashboard screenshot after starting the app and seeding the database, then add it under `docs/`. A short screen recording should show login, creating an incident, adding a timeline update, and resolving it with cause and fix.
+Add a screenshot and a short walkthrough before final assessment submission. The walkthrough should show prompt search, a cited public case, reporting a workspace incident, adding a timeline update, and resolving it with a cause and fix.
