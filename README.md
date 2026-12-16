@@ -1,6 +1,6 @@
 # PostMortem Hub
 
-PostMortem Hub is a blameless incident-learning workspace. Search incident history through a conversation-first interface, coordinate investigations, record causes and fixes, and compare team issues with attributed public postmortems.
+PostMortem Hub is a blameless incident-learning workspace. Search incident history, coordinate investigations, record causes and fixes, and compare team issues with attributed public postmortems.
 
 ## Features
 
@@ -10,6 +10,7 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Search/filter by words, status, severity, service, and record source.
 - Ask-style search prompts map to transparent filters and keyword search over saved records.
 - Similar incidents show the source record and explain keyword overlap.
+- Incident details summarize elapsed resolution/open time, timeline entries, and related resolved keyword matches.
 - Public postmortems are attributed and read-only; workspace incidents remain separate and editable.
 - Workspace dashboard metrics exclude public examples.
 - Export resolved workspace incidents as Markdown postmortems.
@@ -87,7 +88,7 @@ npm run build --workspace client
 npm audit --omit=dev
 ```
 
-The test suites cover prompt parsing, API-client auth/error handling, and keyword similarity. A live MongoDB smoke run has also checked login, incident creation, resolution validation, similar matches, role-restricted deletion, source-linked public records, and workspace-only metrics.
+The test suites cover duration analytics, prompt parsing, API-client auth/error handling, and keyword similarity (including generic-word false positives). Live MongoDB workflows have checked login, incident creation and text search, resolution validation, similar matches, role-restricted deletion, source-linked public records, and workspace-only metrics.
 
 ## Code0 development experience
 

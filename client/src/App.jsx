@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { request } from './api.js';
 import { parseIncidentPrompt } from './search.js';
+import { formatElapsed } from './analytics.js';
 
 const getSavedSession = () => {
   try { return JSON.parse(localStorage.getItem('pmh-session') || 'null'); }
@@ -283,9 +284,17 @@ function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted }) {
   const [fix, setFix] = useState(item.fix || '');
   const [assignee, setAssignee] = useState(item.assignee || '');
   const [suggestions, setSuggestions] = useState([]);
+  const [similarLoading, setSimilarLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { request(`/incidents/${item._id}/similar`, { token }).then((data) => setSuggestions(data.suggestions)).catch(() => {}); }, [item._id, token]);
+  useEffect(() => {
+    let active = true;
+    request(`/incidents/${item._id}/similar`, { token })
+      .then((data) => { if (active) setSuggestions(data.suggestions); })
+      .catch(() => {})
+      .finally(() => { if (active) setSimilarLoading(false); });
+    return () => { active = false; };
+  }, [item._id, token]);
   const patch = async (body) => {
     setBusy(true); setError('');
     try { const data = await request(`/incidents/${item._id}`, { token, method: 'PATCH', body: JSON.stringify(body) }); setDetail(data.incident); await onChanged(); }
@@ -306,6 +315,15 @@ function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted }) {
       <p className="drawer-description">{detail.description}</p>
       {detail.recordType === 'public' && <a className="source-link" href={detail.sourceUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={14} />{detail.sourceLabel} · Open original postmortem</a>}
       {detail.recordType === 'public' && <div className="read-only-note"><Shield size={15} /> Public reference record · read-only source example</div>}
+      <div className="drawer-block incident-analytics">
+        <div className="block-heading"><h3>Incident analytics</h3><span>From this incident’s recorded data</span></div>
+        <div className="incident-analytics-grid">
+          <div><strong>{formatElapsed(detail.openedAt, detail.resolvedAt)}</strong><span>{detail.status === 'Resolved' ? 'Resolution time' : 'Time open'}</span></div>
+          <div><strong>{detail.timeline?.length || 0}</strong><span>Timeline entries</span></div>
+          <div><strong>{similarLoading ? '…' : suggestions.length}</strong><span>Related resolved matches</span></div>
+        </div>
+        <p className="analytics-footnote">Related matches use shared keywords; up to 3 resolved reports are shown.</p>
+      </div>
       {detail.recordType === 'public' ? <div className="drawer-block public-resolution"><div className="block-heading"><h3>Published resolution</h3><span>Details from the linked report</span></div><div><strong>Root cause</strong><p>{detail.rootCause}</p></div><div><strong>Remediation</strong><p>{detail.fix}</p></div></div> : <>
         <div className="drawer-block"><div className="block-heading"><h3>Owner</h3><span>Keep responsibility clear</span></div><div className="owner-editor"><input value={assignee} onChange={(event) => setAssignee(event.target.value)} placeholder="Name or leave unassigned" aria-label="Incident owner" /><button className="button button-secondary" disabled={busy} onClick={() => patch({ assignee })}>Save</button></div></div>
         <div className="drawer-block"><div className="block-heading"><h3>Status</h3><span>Update as the response progresses</span></div><div className="status-options">{['Open', 'Investigating', 'Mitigated', 'Resolved'].map((value) => <button key={value} className={detail.status === value ? 'chosen' : ''} onClick={() => setStatus(value)} disabled={busy}>{value}</button>)}</div></div>

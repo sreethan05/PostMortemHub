@@ -11,14 +11,16 @@ PostMortem Hub is a MERN incident tracking MVP. The local development servers ru
 - Docker Compose for MongoDB, setup documentation, and GitHub Actions checks.
 
 ## Verification completed
-- `npm test`: 8 passing tests (3 API service tests and 5 client/API/search tests).
+- `npm test`: 13 passing tests (4 similarity tests and 9 client/API/search/analytics tests).
 - `npm run build --workspace client`: production build passes.
 - `npm audit --omit=dev`: zero vulnerabilities.
-- MongoDB/API workflow smoke: health and auth, invalid input, public source and read-only rules, pagination, create/assignment/timeline, resolution guard and success, similarity endpoint, engineer/admin delete permissions, and workspace-only metrics all passed. Temporary test incident was deleted.
+- MongoDB/API workflow smoke: health and auth, invalid input, public source and read-only rules, pagination, create/assignment/timeline, resolution guard and success, similarity endpoint, engineer/admin delete permissions, and workspace-only metrics all passed. Temporary test incidents were deleted.
+- Browser workflow verified incident creation, keyword search, opening a public report, and displaying per-incident analytics.
+- Similarity matching now ignores generic incident terms and requires at least two shared meaningful keywords, reducing false related-report counts.
 - Client loaded at `http://localhost:5173` and displayed three public reports.
 
 ## Current UI direction
-The dashboard follows the supplied Meta developer portal visual reference: dark masthead, white workspace, gray search panel, blue actions, and simple metric cards. The screen was trimmed to one search field, three metrics, and the incident table. Product branding and content remain original to PostMortem Hub.
+The dashboard follows the supplied Meta developer portal visual reference: dark masthead, white workspace, gray search panel, blue actions, and simple metric cards. The screen was trimmed to one search field, three metrics, and the incident table. Incident details include elapsed time, timeline-entry count, and up to three related resolved keyword matches. Product branding and content remain original to PostMortem Hub.
 
 ## Outstanding assessment requirement
 Code0 use has not been recorded. Do not claim Code0 activities until the extension has actually been used and independently verified. Add 3–5 real activities to `CODE0_WORKLOG.md` before submission.
