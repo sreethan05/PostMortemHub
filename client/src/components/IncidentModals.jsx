@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Download, Github, LoaderCircle, Shield, Sparkles, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Copy,
+  Download,
+  Github,
+  LoaderCircle,
+  Shield,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { request } from '../api.js';
 import { formatElapsed } from '../analytics.js';
 
@@ -151,6 +160,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
   const [similarLoading, setSimilarLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(null);
 
   useEffect(() => {
     setDetail(item);
@@ -159,6 +169,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
     setAssignee(item.assignee || '');
     setCodeLinkUrl(item.codeLinkUrl || '');
     setError('');
+    setCopyFeedback(null);
     setSimilarLoading(true);
     let active = true;
     request(`/incidents/${item._id}/similar`, { token })
@@ -173,6 +184,21 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
       active = false;
     };
   }, [item, token]);
+
+  useEffect(() => {
+    if (!copyFeedback) return undefined;
+    const timeoutId = window.setTimeout(() => setCopyFeedback(null), 2000);
+    return () => window.clearTimeout(timeoutId);
+  }, [copyFeedback]);
+
+  const copyIncidentId = async () => {
+    try {
+      await navigator.clipboard.writeText(String(detail._id));
+      setCopyFeedback({ type: 'success', message: 'Full incident ID copied.' });
+    } catch {
+      setCopyFeedback({ type: 'error', message: 'Unable to copy incident ID.' });
+    }
+  };
 
   const patch = async (body) => {
     setBusy(true);
@@ -215,9 +241,21 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
       <aside className="pm-drawer" aria-label={`Incident details: ${detail.title}`}>
         <div className="pm-dialog-head">
           <div>
-            <span className="pm-overline">
-              Incident &middot; #{String(item._id).slice(-6).toUpperCase()}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="pm-overline">
+                Incident &middot; #{String(item._id).slice(-6).toUpperCase()}
+              </span>
+              <button
+                type="button"
+                className="pm-icon-btn"
+                style={{ width: 24, height: 24, padding: 4, flexShrink: 0 }}
+                onClick={copyIncidentId}
+                aria-label="Copy full incident ID"
+                title="Copy full incident ID"
+              >
+                <Copy size={14} />
+              </button>
+            </div>
             <h2>{detail.title}</h2>
           </div>
           <button
@@ -229,6 +267,16 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
             <X size={18} />
           </button>
         </div>
+
+        {copyFeedback && (
+          <div
+            className={`pm-alert ${copyFeedback.type === 'success' ? 'pm-alert-info' : 'pm-alert-error'}`}
+            role={copyFeedback.type === 'success' ? 'status' : 'alert'}
+            style={{ marginBottom: 10, padding: '7px 10px', fontSize: 12 }}
+          >
+            <span>{copyFeedback.message}</span>
+          </div>
+        )}
 
         <div
           style={{
