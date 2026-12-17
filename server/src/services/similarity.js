@@ -5,6 +5,7 @@ const ignoredWords = new Set(
 );
 
 export const minimumRelatedScore = 0.08;
+export const maximumSimilarityCandidates = 500;
 
 export function isEligibleRelatedMatch(evidence) {
   return Number(evidence?.score) >= minimumRelatedScore;
@@ -71,10 +72,12 @@ export function similarityScore(a, b) {
 }
 
 export async function findSimilar(incident, limit = 3) {
-  const resolved = await Incident.find({
-    status: 'Resolved',
-    _id: { $ne: incident._id },
-  })
+  const filter = { status: 'Resolved' };
+  if (incident._id) filter._id = { $ne: incident._id };
+
+  const resolved = await Incident.find(filter)
+    .sort({ resolvedAt: -1 })
+    .limit(maximumSimilarityCandidates)
     .lean();
 
   return resolved

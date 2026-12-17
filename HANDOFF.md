@@ -6,7 +6,7 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 
 ## Current task
 
-Completed the corrective-action workflow in `PLAN.md`: resolved workspace incidents can carry assigned, due-dated prevention work; the drawer creates actions and tracks their status; workspace metrics report open and overdue follow-ups. Public records remain read-only. The exported Markdown postmortem includes action owner, due date, status, and completion time.
+Completed the current assessment-strengthening iterations: resolved workspace incidents can carry assigned, due-dated prevention work; the drawer creates actions and tracks their status; workspace metrics report open and overdue follow-ups. Reporters can also check similar resolved history before submitting a new incident. Draft lookup is read-only and exposes the same match evidence and historical cause/fix used by detail suggestions.
 
 ## Implemented workflows
 
@@ -19,6 +19,7 @@ Completed the corrective-action workflow in `PLAN.md`: resolved workspace incide
 - Show resolution time, timeline entries, and related evidence for each incident.
 - Show workspace-only metrics for open incidents, critical incidents, affected services, average resolution duration, and repeated normalized root causes.
 - Turn resolved incidents into assigned corrective actions with due dates, Open/In Progress/Done status, completion timestamps, timeline audit events, and open/overdue workspace metrics.
+- Check for relevant resolved workspace or public incidents while drafting a report; return recorded causes/fixes and transparent keyword match evidence before the report is created.
 - Keep three source-linked, read-only public case summaries separate from workspace records and metrics.
 - Import sanitized local workspace records from JSON. Private records are not part of the public seed data.
 
@@ -60,6 +61,16 @@ Completed the corrective-action workflow in `PLAN.md`: resolved workspace incide
 - Vite served the updated detail drawer and dashboard modules over the local client. The production React build also passed.
 - This feature slice was edited directly and independently checked; it is not claimed as a Code0-assisted activity. Existing Code0 notes remain limited to actual extension interactions.
 - `git diff --check` passed after code and docs changes.
+
+## Pre-submission history verification on 2026-12-17
+
+- `npm test`: 32 server tests and 12 client tests passed, including input validation, bounded resolved-record lookup, and match evidence.
+- `npm run build --workspace client`: passed; Vite built the production assets.
+- `npm audit --omit=dev`: zero vulnerabilities.
+- Prettier checks for modified JavaScript modules and `git diff --check` passed.
+- Live local API/MongoDB workflow: signed in as the seeded Engineer, created a temporary resolved workspace record, submitted draft text to `/api/incidents/similar`, and confirmed the record was returned with same-service/shared-symptom evidence and its cause/fix. The incident count did not change during lookup; the temporary record was deleted.
+- Vite served the updated incident form and draft-match styles. No full browser automation was run for this iteration.
+- The candidate set is bounded to the 500 most recently resolved records; matching remains keyword-based.
 
 ## Verification completed on 2026-12-17
 

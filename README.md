@@ -7,10 +7,12 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Engineer and admin sign-in with role-based access.
 - Report incidents, assign owners, update statuses, and record timestamped investigation notes.
 - Require a root cause and fix before resolving a workspace incident.
+- Check for related resolved incidents while drafting a report, with match evidence and recorded causes/fixes available before submission.
 - Convert resolved incidents into assigned, due-dated corrective actions; track open, overdue, and completed work in the timeline and dashboard.
 - Search/filter by symptoms, service, root cause, fix, status, severity, and record source.
 - Ask-style search prompts map to transparent filters and keyword search over saved records.
 - Similar incidents explain matching service and symptom terms, show historical cause/fix evidence, and link to a cited source report when available. Suggestions below an 8% match score are hidden; the score includes a 15-point same-service boost.
+- Draft lookups are read-only and use the 500 most recently resolved records as bounded candidates; matching is keyword-based.
 - Attach a valid GitHub issue or pull request URL to a workspace incident; it appears in its timeline and exported postmortem.
 - Incident details summarize elapsed resolution/open time, timeline entries, and related resolved keyword matches.
 - Public postmortems are attributed and read-only; workspace incidents remain separate and editable.
@@ -116,7 +118,7 @@ npm run build --workspace client
 npm audit --omit=dev
 ```
 
-The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, search relevance, CORS, and the resolved-incident invariant. The assessment walkthrough also covers search through root cause/fix, GitHub link validation, repeat-cause metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
+The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, search relevance, CORS, the resolved-incident invariant, and bounded draft-history lookup. Client tests cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
 
 ## Code0 development experience
 
@@ -129,7 +131,7 @@ The assessment requires Code0 usage. See [`CODE0_WORKLOG.md`](CODE0_WORKLOG.md) 
 - There is no automatic monitoring, alerting, or Slack/email integration.
 - The data model supports a single workspace.
 - The import command currently accepts JSON; map CSV exports to the JSON fields first.
-- Similarity suggestions and dashboard repeat-cause metrics currently read matching incident records into Node.js memory; this is suitable for the assessment dataset, while larger deployments should use database aggregation and bounded queries.
+- Similarity suggestions read up to the 500 most recently resolved incidents into Node.js memory. Dashboard repeat-cause analytics read all matching workspace incidents into memory. These limits fit the assessment dataset; larger deployments should move scoring and aggregation into MongoDB or a search service.
 
 ## Security configuration
 

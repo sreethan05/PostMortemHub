@@ -134,6 +134,28 @@ router.post('/', async (req, res) => {
   res.status(201).json({ incident });
 });
 
+router.post('/similar', async (req, res) => {
+  if (!isJsonObject(req.body)) {
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  }
+
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+  const service = typeof req.body.service === 'string' ? req.body.service.trim() : '';
+  if (title.length < 5 || title.length > 140) {
+    return res.status(400).json({ error: 'Title must be between 5 and 140 characters.' });
+  }
+  if (description.length < 15 || description.length > 5000) {
+    return res.status(400).json({ error: 'Description must be between 15 and 5,000 characters.' });
+  }
+  if (!service || service.length > 80) {
+    return res.status(400).json({ error: 'Select a service of 80 characters or fewer.' });
+  }
+
+  const suggestions = await findSimilar({ title, description, service });
+  res.json({ suggestions });
+});
+
 router.get('/:id/similar', async (req, res) => {
   const incident = await Incident.findById(req.params.id);
   if (!incident) return res.status(404).json({ error: 'Incident not found.' });

@@ -41,8 +41,57 @@ export function IncidentModal({ token, services, onClose, onCreated }) {
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [draftSuggestions, setDraftSuggestions] = useState([]);
+  const [draftSimilarLoading, setDraftSimilarLoading] = useState(false);
+  const [draftSimilarError, setDraftSimilarError] = useState('');
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+
+  useEffect(() => {
+    if (form.title.trim().length < 5 || form.description.trim().length < 15) {
+      setDraftSuggestions([]);
+      setDraftSimilarLoading(false);
+      setDraftSimilarError('');
+      return undefined;
+    }
+
+    let active = true;
+    const controller = new AbortController();
+    setDraftSuggestions([]);
+    setDraftSimilarError('');
+    const timeoutId = window.setTimeout(async () => {
+      setDraftSimilarLoading(true);
+      setDraftSimilarError('');
+      try {
+        const data = await request('/incidents/similar', {
+          token,
+          method: 'POST',
+          signal: controller.signal,
+          body: JSON.stringify({
+            title: form.title,
+            description: form.description,
+            service: form.service,
+          }),
+        });
+        if (active) setDraftSuggestions(data.suggestions || []);
+      } catch (requestError) {
+        if (active && requestError.name !== 'AbortError') {
+          setDraftSuggestions([]);
+          setDraftSimilarError(
+            'Incident history could not be checked. You can still submit the report.',
+          );
+        }
+      } finally {
+        if (active) setDraftSimilarLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [form.description, form.service, form.title, token]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -105,6 +154,57 @@ export function IncidentModal({ token, services, onClose, onCreated }) {
             required
           />
         </label>
+
+        {form.title.trim().length >= 5 && form.description.trim().length >= 15 && (
+          <section className="pm-draft-matches" aria-label="Similar resolved incidents">
+            <div className="pm-draft-matches-head">
+              <h3>
+                <Sparkles size={15} /> Check incident history
+              </h3>
+              {draftSimilarLoading && <span>Searching resolved records…</span>}
+            </div>
+            {draftSimilarError && (
+              <p className="pm-draft-match-note" role="status">
+                {draftSimilarError}
+              </p>
+            )}
+            {!draftSimilarLoading && !draftSimilarError && draftSuggestions.length === 0 && (
+              <p className="pm-draft-match-note">No closely related resolved incidents found.</p>
+            )}
+            {draftSuggestions.map((row) => (
+              <article className="pm-draft-match-card" key={row.incident._id}>
+                <div className="pm-draft-match-title">
+                  <strong>{row.incident.title}</strong>
+                  <span>
+                    {row.incident.service} · {Math.round(row.score * 100)}% keyword match
+                  </span>
+                </div>
+                {row.reasons?.length > 0 && (
+                  <ul className="pm-similar-reasons" aria-label="Why this incident matched">
+                    {row.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
+                {row.incident.rootCause && (
+                  <p>
+                    <b>Recorded cause:</b> {row.incident.rootCause}
+                  </p>
+                )}
+                {row.incident.fix && (
+                  <p>
+                    <b>Recorded fix:</b> {row.incident.fix}
+                  </p>
+                )}
+                {row.incident.sourceUrl && (
+                  <a href={row.incident.sourceUrl} target="_blank" rel="noreferrer">
+                    Read cited source <ArrowUpRight size={13} />
+                  </a>
+                )}
+              </article>
+            ))}
+          </section>
+        )}
 
         <label className="pm-field">
           GitHub issue or pull request <span className="pm-field-optional">Optional</span>

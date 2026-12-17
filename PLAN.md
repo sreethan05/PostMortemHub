@@ -1,9 +1,11 @@
 # PostMortem Hub — Plan
 
 ## Problem and outcome
+
 Incident knowledge gets lost across chats and memory. PostMortem Hub keeps reports, investigation updates, causes, and fixes together so teams can learn from repeat failures.
 
 ## MVP workflows
+
 - Sign in as seeded Engineer or Admin demo user.
 - Create and browse incidents; search and filter by status, service, and severity.
 - Assign incidents, change status, and add timestamped investigation updates.
@@ -13,33 +15,40 @@ Incident knowledge gets lost across chats and memory. PostMortem Hub keeps repor
 - Restrict incident deletion to admins and retain timeline context for edits.
 
 ## Architecture
+
 - `client/`: React + Vite single-page application; API calls go through a small client module.
 - `server/`: Node.js + Express REST API, validation, auth middleware, business rules, and Mongoose models.
 - MongoDB stores users, services, incidents, and embedded timeline events.
 - JWT auth; passwords hashed with bcrypt; secrets are environment variables.
 
 ## Delivery slices
+
 1. Plan, repo skeleton, server configuration, data models, validation and auth.
 2. Incident REST API, lifecycle rules, timeline, dashboard and similarity service.
 3. React sign-in, dashboard, incident list/detail, forms, filters, and responsive styling.
 4. Seed/demo setup, automated API/UI tests, Docker/CI, README and screenshots.
 
 ## File ownership
+
 Single lead implementation; no concurrent file edits. Backend lives in `server/`, frontend in `client/`, documentation/config at root.
 
 ## Verification commands
+
 - `npm run test --workspace server`
 - `npm run test --workspace client`
 - `npm run build --workspace client`
 - `npm run dev` from root
 
 ## Deployment target
+
 Local Docker Compose for reproducible review; hosted deployment can be added after MVP verification.
 
 ## Constraints
+
 Code0 usage notes must document only real extension interactions and independently verified outcomes. Similarity is keyword-based, single-organization, and there is no monitoring/alerting integration.
 
 ## Assessment-strengthening iteration (ordered)
+
 1. Explain related incident matches with shared terms and same-service evidence; keep matching deterministic and labeled as keyword-based.
 2. Add a validated optional GitHub issue/pull-request URL to workspace incidents, show a direct link in details and generated postmortems, and keep public source links separate.
 3. Extend workspace-only analytics with explicitly defined repeat-service counts; validate resolution-duration calculations and ensure public examples never affect team metrics.
@@ -47,11 +56,13 @@ Code0 usage notes must document only real extension interactions and independent
 5. Complete a small genuine Code0-assisted task in the existing VS Code session, independently verify it, and update CODE0_WORKLOG.md with only observed activity.
 
 ## Iteration verification
+
 - Re-run the existing server/client suites and client production build after each implementation slice.
 - Run live API and browser workflows for similar-match explanations, GitHub link validation/persistence, workspace-only analytics, and postmortem export before final handoff.
 - Preserve the public repo data and remove only temporary records created for verification.
 
 ## Assessment iteration status
+
 - Similarity evidence and the weak-match cutoff are implemented and covered by tests.
 - GitHub issue/PR linking is validated, audited in the timeline, and included in Markdown export.
 - Workspace analytics definitions and root-cause grouping are implemented and covered by tests.
@@ -60,11 +71,13 @@ Code0 usage notes must document only real extension interactions and independent
 - Live API, browser, build, dependency audit, and working-tree checks have been run; see `HANDOFF.md` for the observed results.
 
 ## Public source record verification
+
 - Public examples are paraphrases with primary-source links, never presented as full copies of the original reports.
 - Audit each source for impact, root cause confidence, contributing factors, recovery milestones, and corrective actions before changing seeded records.
 - Keep source-reported uncertainty explicit; do not turn a hypothesis into a confirmed cause or invent timeline timestamps.
 
 ## Current Remediation Pass
+
 1. Keep the root cause and fix required for incidents that remain resolved; cover the PATCH route with a regression test before accepting the route change.
 2. Apply the same resolved-record rule to the JSON importer and preserve failed investigation notes in the UI.
 3. Add server-backed incident catalogue pagination and search relevance; load service filter options independently of the current page.
@@ -88,9 +101,11 @@ Verification for this pass: focused server tests, the full `npm test` suite, `np
 ## Incident-to-prevention iteration — corrective actions
 
 ### Outcome
+
 Make a resolved incident lead to owned, due-dated prevention work that is visible until completed. A corrective action is a tracked follow-up attached to its incident, with a title, owner, due date, status, creator, and completion timestamp.
 
 ### Rules and architecture
+
 - Store actions as embedded, validated Incident subdocuments; their lifecycle belongs to the incident and they can be fetched with incident details.
 - Only resolved workspace incidents with a root cause and fix can receive new actions. Public postmortems remain read-only.
 - Authenticated workspace engineers and admins can create and update actions. Status is `Open`, `In Progress`, or `Done`; completing or reopening an action updates its completion timestamp and the parent incident timeline.
@@ -98,12 +113,14 @@ Make a resolved incident lead to owned, due-dated prevention work that is visibl
 - The detail drawer owns action creation and status updates. Dashboard metrics make unfinished follow-ups visible at a glance.
 
 ### File slices (single lead; no concurrent edits)
+
 1. Backend model, validation, nested action API, audit events, and metrics: `server/src/models/Incident.js`, `server/src/routes/incidents.js`.
 2. Backend regression coverage: `server/test/incidents.api.test.js`.
 3. Detail and dashboard UI: `client/src/components/IncidentModals.jsx`, `client/src/components/DashboardView.jsx`.
 4. Assessment docs and verified handoff: `README.md`, `docs/demo-walkthrough.md`, `HANDOFF.md`.
 
 ### Verification
+
 - `npm test`
 - `npm run build --workspace client`
 - `npm audit --omit=dev`
@@ -111,6 +128,7 @@ Make a resolved incident lead to owned, due-dated prevention work that is visibl
 - Review every staged path; leave existing untracked files untouched.
 
 ### Deployment target
+
 Local app and local MongoDB only; no production writes or deployment.
 
 ## Corrective-action iteration status — 2026-12-17
@@ -120,3 +138,39 @@ Local app and local MongoDB only; no production writes or deployment.
 - The incident detail drawer creates actions and tracks status. Dashboard metrics count open/overdue workspace actions, and Markdown postmortems export the assigned actions and their completion state.
 - Supertest and client utility tests cover the lifecycle, permissions, metrics, and export content. Full test, production build, dependency audit, and local MongoDB/API smoke checks passed; observed details are in `HANDOFF.md`.
 - The metric calculation reads workspace incidents into application memory, consistent with the existing documented assessment-scale limitation.
+
+## Next iteration — knowledge before incident submission
+
+### Outcome
+
+Show a short list of matching resolved incidents while an engineer drafts a new report. Display why each record matched and its recorded cause/fix/source, so the reporter can try a known remediation before opening another ticket.
+
+### Rules and architecture
+
+- Reuse the existing deterministic keyword matcher and its minimum match threshold. Label matching as keyword-based; do not claim AI/semantic understanding.
+- Add an authenticated draft-similarity endpoint. Accept only validated title, description, and service text; return a small bounded result set with existing evidence explanations.
+- Search resolved workspace and attributed public records, but do not write to any incident during draft lookup. Similarity lookup is read-only.
+- Debounce draft requests in the create form, cancel/ignore stale responses, and hide the panel until the user has entered enough meaningful text.
+- Keep the existing post-create similar-incident detail workflow intact.
+
+### File slices (single lead; no concurrent edits)
+
+1. Similarity service and bounded candidate query: `server/src/services/similarity.js`.
+2. Authenticated draft endpoint and route tests: `server/src/routes/incidents.js`, `server/test/incidents.api.test.js`.
+3. Debounced report-form panel: `client/src/components/IncidentModals.jsx`, `client/src/styles.css`.
+4. Demo/architecture notes and observed verification: `README.md`, `docs/demo-walkthrough.md`, `HANDOFF.md`.
+
+### Verification
+
+- `npm test`
+- `npm run build --workspace client`
+- `npm audit --omit=dev`
+- Live local workflow: enter draft incident terms; verify matching resolved history is returned with evidence; confirm draft lookup does not create or alter a record; verify public records remain read-only.
+- Leave existing untracked user folders untouched.
+
+## Draft-history iteration status — 2026-12-17
+
+- Added a validated authenticated endpoint for draft lookup. It checks up to the 500 most recently resolved workspace/public incidents and returns up to three keyword matches with reasons.
+- The report form waits for a useful title/description, debounces lookups, aborts stale requests, and displays prior causes/fixes and source links without persisting the draft.
+- Added route coverage for validation, relevance evidence, and the bounded search; the live local lookup returned the expected temporary resolved record without changing the record count.
+- Full server/client tests, client production build, production dependency audit, formatting, and whitespace checks passed; see `HANDOFF.md` for observed output.

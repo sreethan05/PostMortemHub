@@ -422,6 +422,86 @@ test('workspace metrics count only open and overdue workspace corrective actions
   }
 });
 
+test('draft similarity returns bounded resolved history with transparent match reasons', async () => {
+  const originalIncidentFind = Incident.find;
+  let receivedFilter;
+  let receivedSort;
+  let receivedLimit;
+  const priorIncident = {
+    _id: 'resolved-database-incident',
+    title: 'Database connection timeout during checkout',
+    description: 'Checkout requests stalled after database connections were saturated.',
+    service: 'Checkout API',
+    status: 'Resolved',
+    rootCause: 'The database connection pool was exhausted.',
+    fix: 'Raised the pool capacity and added saturation alerts.',
+  };
+  Incident.find = (filter) => {
+    receivedFilter = filter;
+    return {
+      sort(sort) {
+        receivedSort = sort;
+        return this;
+      },
+      limit(limit) {
+        receivedLimit = limit;
+        return this;
+      },
+      lean: async () => [priorIncident],
+    };
+  };
+
+  try {
+    await withEngineerSession(async ({ token }) => {
+      const response = await request(app)
+        .post('/api/incidents/similar')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          title: 'Checkout database connection timeout',
+          description: 'Checkout requests are timing out when connections saturate.',
+          service: 'Checkout API',
+        });
+
+      assert.equal(response.status, 200);
+      assert.equal(response.body.suggestions.length, 1);
+      assert.equal(response.body.suggestions[0].incident._id, priorIncident._id);
+      assert.ok(response.body.suggestions[0].score >= 0.08);
+      assert.ok(
+        response.body.suggestions[0].reasons.some((reason) => reason.startsWith('Same service:')),
+      );
+      assert.ok(
+        response.body.suggestions[0].reasons.some((reason) =>
+          reason.startsWith('Shared symptoms:'),
+        ),
+      );
+      assert.deepEqual(receivedFilter, { status: 'Resolved' });
+      assert.deepEqual(receivedSort, { resolvedAt: -1 });
+      assert.equal(receivedLimit, 500);
+    });
+  } finally {
+    Incident.find = originalIncidentFind;
+  }
+});
+
+test('draft similarity validates input before searching history', async () => {
+  const originalIncidentFind = Incident.find;
+  Incident.find = () => assert.fail('invalid draft text must not query history');
+
+  try {
+    await withEngineerSession(async ({ token }) => {
+      const response = await request(app)
+        .post('/api/incidents/similar')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'bad', description: 'Too short', service: 'Checkout API' });
+
+      assert.equal(response.status, 400);
+      assert.match(response.body.error, /title/i);
+    });
+  } finally {
+    Incident.find = originalIncidentFind;
+  }
+});
+
 async function withEngineerSession(run) {
   const userId = 'engineer-123';
   const token = jwt.sign({ sub: userId }, process.env.JWT_SECRET);
