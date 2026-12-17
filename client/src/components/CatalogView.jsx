@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Download, ListFilter, Plus } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ListFilter,
+  Plus,
+  X,
+} from 'lucide-react';
 import { formatElapsed } from '../analytics.js';
 import { downloadReport } from './IncidentModals.jsx';
 
@@ -86,15 +94,40 @@ export default function CatalogView({
               ))}
             </div>
           )}
-          <input
-            type="search"
-            className="pm-auth-input"
-            style={{ width: 260, height: 36, fontSize: 13 }}
-            placeholder="Search all incidents…"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            aria-label="Search all incidents"
-          />
+          <div style={{ position: 'relative', width: 260 }}>
+            <input
+              type="search"
+              className="pm-auth-input"
+              style={{
+                width: '100%',
+                height: 36,
+                fontSize: 13,
+                paddingRight: query ? 34 : undefined,
+              }}
+              placeholder="Search all incidents…"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              aria-label="Search all incidents"
+            />
+            {query && (
+              <button
+                type="button"
+                className="pm-icon-btn"
+                style={{
+                  position: 'absolute',
+                  right: 4,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: 28,
+                  height: 28,
+                }}
+                onClick={() => onQueryChange('')}
+                aria-label="Clear search"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
         </div>
       )}
 
