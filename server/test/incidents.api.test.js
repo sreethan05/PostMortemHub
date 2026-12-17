@@ -219,3 +219,219 @@ test('CORS exposes the API only to configured local client origins', async () =>
   assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:5173');
   assert.equal(denied.headers['access-control-allow-origin'], undefined);
 });
+
+test('corrective actions can only be added after a workspace incident is resolved', async () => {
+  const originalIncidentFindById = Incident.findById;
+  let saves = 0;
+  const incident = {
+    _id: 'incident-resolved-1',
+    recordType: 'workspace',
+    status: 'Resolved',
+    rootCause: 'Connection pool was exhausted',
+    fix: 'Raised pool capacity and added saturation alerts',
+    correctiveActions: [],
+    timeline: [],
+    save: async () => {
+      saves += 1;
+    },
+  };
+  Incident.findById = async () => incident;
+
+  try {
+    await withEngineerSession(async ({ token }) => {
+      const response = await request(app)
+        .post('/api/incidents/incident-resolved-1/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          title: 'Add pool saturation alert',
+          owner: 'Test Engineer',
+          dueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        });
+
+      assert.equal(response.status, 201);
+      assert.equal(response.body.action.title, 'Add pool saturation alert');
+      assert.equal(response.body.action.owner, 'Test Engineer');
+      assert.match(response.body.action.dueDate, /^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(response.body.action.status, 'Open');
+      assert.equal(response.body.action.createdBy, 'Test Engineer');
+      assert.equal(incident.timeline[0].kind, 'action');
+      assert.equal(saves, 1);
+    });
+  } finally {
+    Incident.findById = originalIncidentFindById;
+  }
+});
+
+test('corrective action creation rejects unresolved, public, and invalid records', async () => {
+  const originalIncidentFindById = Incident.findById;
+  const incident = {
+    recordType: 'workspace',
+    status: 'Investigating',
+    rootCause: '',
+    fix: '',
+    correctiveActions: [],
+    timeline: [],
+    save: async () => assert.fail('invalid corrective action must not save'),
+  };
+  Incident.findById = async () => incident;
+
+  try {
+    await withEngineerSession(async ({ token }) => {
+      const unresolved = await request(app)
+        .post('/api/incidents/action-test/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'Add prevention alert', owner: 'Engineer', dueDate: '2027-01-01' });
+      assert.equal(unresolved.status, 400);
+
+      incident.status = 'Resolved';
+      incident.rootCause = 'A clear cause';
+      incident.fix = 'A verified fix';
+      const invalidTitle = await request(app)
+        .post('/api/incidents/action-test/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'tiny', owner: 'Engineer', dueDate: '2027-01-01' });
+      assert.equal(invalidTitle.status, 400);
+      assert.match(invalidTitle.body.error, /title/i);
+
+      const invalidOwner = await request(app)
+        .post('/api/incidents/action-test/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'Add prevention alert', owner: ' ', dueDate: '2027-01-01' });
+      assert.equal(invalidOwner.status, 400);
+      assert.match(invalidOwner.body.error, /owner/i);
+
+      const invalidDate = await request(app)
+        .post('/api/incidents/action-test/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'Add prevention alert', owner: 'Engineer', dueDate: '2027-02-31' });
+      assert.equal(invalidDate.status, 400);
+      assert.match(invalidDate.body.error, /due date/i);
+      assert.equal(incident.correctiveActions.length, 0);
+
+      incident.recordType = 'public';
+      const publicRecord = await request(app)
+        .post('/api/incidents/action-test/actions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'Add prevention alert', owner: 'Engineer', dueDate: '2027-01-01' });
+      assert.equal(publicRecord.status, 403);
+      assert.equal(publicRecord.body.error, 'Public reference records are read-only.');
+    });
+  } finally {
+    Incident.findById = originalIncidentFindById;
+  }
+});
+
+test('corrective action status updates record completion and reopening in the timeline', async () => {
+  const originalIncidentFindById = Incident.findById;
+  const action = {
+    _id: 'action-123',
+    title: 'Add prevention alert',
+    owner: 'Test Engineer',
+    status: 'Open',
+    dueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    completedAt: null,
+  };
+  const actions = [action];
+  actions.id = (id) => actions.find((row) => row._id === id) || null;
+  const incident = {
+    _id: 'incident-action-1',
+    recordType: 'workspace',
+    correctiveActions: actions,
+    timeline: [],
+    save: async () => {},
+  };
+  Incident.findById = async () => incident;
+
+  try {
+    await withEngineerSession(async ({ token }) => {
+      const completed = await request(app)
+        .patch('/api/incidents/incident-action-1/actions/action-123')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ status: 'Done' });
+      assert.equal(completed.status, 200);
+      assert.equal(action.status, 'Done');
+      assert.ok(action.completedAt instanceof Date);
+      assert.match(incident.timeline[0].message, /Completed corrective action/);
+
+      const reopened = await request(app)
+        .patch('/api/incidents/incident-action-1/actions/action-123')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ status: 'In Progress' });
+      assert.equal(reopened.status, 200);
+      assert.equal(action.status, 'In Progress');
+      assert.equal(action.completedAt, null);
+      assert.equal(incident.timeline.length, 2);
+    });
+  } finally {
+    Incident.findById = originalIncidentFindById;
+  }
+});
+
+test('workspace metrics count only open and overdue workspace corrective actions', async () => {
+  const userId = 'engineer-123';
+  const token = jwt.sign({ sub: userId }, process.env.JWT_SECRET);
+  const originals = {
+    userFindById: User.findById,
+    incidentCountDocuments: Incident.countDocuments,
+    incidentAggregate: Incident.aggregate,
+    incidentFind: Incident.find,
+  };
+  User.findById = () => ({
+    select: async () => ({ _id: userId, name: 'Test Engineer', role: 'engineer' }),
+  });
+  Incident.countDocuments = async () => 0;
+  Incident.aggregate = async () => [];
+  Incident.find = () => ({
+    select() {
+      return {
+        lean: async () => [
+          {
+            correctiveActions: [
+              {
+                status: 'Open',
+                dueDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+              },
+              {
+                status: 'In Progress',
+                dueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+              },
+              {
+                status: 'Done',
+                dueDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+              },
+            ],
+          },
+        ],
+      };
+    },
+  });
+
+  try {
+    const response = await request(app)
+      .get('/api/incidents/metrics')
+      .set('Authorization', `Bearer ${token}`);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.openActions, 2);
+    assert.equal(response.body.overdueActions, 1);
+  } finally {
+    User.findById = originals.userFindById;
+    Incident.countDocuments = originals.incidentCountDocuments;
+    Incident.aggregate = originals.incidentAggregate;
+    Incident.find = originals.incidentFind;
+  }
+});
+
+async function withEngineerSession(run) {
+  const userId = 'engineer-123';
+  const token = jwt.sign({ sub: userId }, process.env.JWT_SECRET);
+  const originalFindById = User.findById;
+  User.findById = () => ({
+    select: async () => ({ _id: userId, name: 'Test Engineer', role: 'engineer' }),
+  });
+  try {
+    await run({ token, userId });
+  } finally {
+    User.findById = originalFindById;
+  }
+}

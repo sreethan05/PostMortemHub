@@ -11,9 +11,10 @@ This walkthrough uses a clearly labeled simulated workspace incident alongside t
 5. If a suitable issue or pull request exists in a repository you control, paste its HTTPS GitHub URL into **Code work** and save it. The app validates the issue/PR URL, records the link in the timeline, and carries it into the Markdown export. It does not access GitHub or check whether the linked record exists.
 6. Assign an owner, change the status to **Investigating**, and add a short timeline update.
 7. Try **Resolved** before entering the cause and fix to show the resolution guard. Then record a cause and remediation and resolve the incident.
-8. Download the Markdown postmortem and show that it includes the linked code work, cause, fix, and attributed timeline.
-9. Show dashboard metrics. The workspace record changes workspace totals; the three public examples do not. To demonstrate repeated-root-cause analytics, resolve a second workspace case on the same service with the same root-cause text (case and punctuation can differ).
-10. Sign in as Admin and delete the simulated workspace incidents after the demo.
+8. Add a prevention action with an owner and due date. Before completing it, show the open/overdue dashboard counts; then move it through **In Progress** to **Done** and show its audit events and completion time in the exported Markdown.
+9. Download the Markdown postmortem and show that it includes the linked code work, cause, fix, corrective actions, and attributed timeline.
+10. Show dashboard metrics. The workspace record changes workspace totals; the three public examples do not. To demonstrate repeated-root-cause analytics, resolve a second workspace case on the same service with the same root-cause text (case and punctuation can differ).
+11. Sign in as Admin and delete the simulated workspace incidents after the demo.
 
 ## Optional screenshots to capture during a presentation
 

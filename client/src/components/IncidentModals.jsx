@@ -4,15 +4,32 @@ import {
   Copy,
   Download,
   Github,
+  ClipboardCheck,
   LoaderCircle,
+  Plus,
   Shield,
   Sparkles,
   X,
 } from 'lucide-react';
 import { request } from '../api.js';
 import { formatElapsed } from '../analytics.js';
+import { buildPostmortemReport } from '../postmortemReport.js';
 
 const slug = (value = '') => value.toLowerCase().replaceAll(' ', '-');
+
+function defaultActionDueDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 7);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function formatActionDueDate(value) {
+  if (!value) return 'No due date';
+  return new Date(`${value}T12:00:00.000Z`).toLocaleDateString(undefined, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+}
 
 export function IncidentModal({ token, services, onClose, onCreated }) {
   const [form, setForm] = useState({
@@ -156,6 +173,11 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
   const [fix, setFix] = useState(item.fix || '');
   const [assignee, setAssignee] = useState(item.assignee || '');
   const [codeLinkUrl, setCodeLinkUrl] = useState(item.codeLinkUrl || '');
+  const [actionForm, setActionForm] = useState({
+    title: '',
+    owner: '',
+    dueDate: defaultActionDueDate(),
+  });
   const [suggestions, setSuggestions] = useState([]);
   const [similarLoading, setSimilarLoading] = useState(true);
   const [error, setError] = useState('');
@@ -168,6 +190,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
     setFix(item.fix || '');
     setAssignee(item.assignee || '');
     setCodeLinkUrl(item.codeLinkUrl || '');
+    setActionForm({ title: '', owner: '', dueDate: defaultActionDueDate() });
     setError('');
     setCopyFeedback(null);
     setSimilarLoading(true);
@@ -210,6 +233,30 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
         body: JSON.stringify(body),
       });
       setDetail(data.incident);
+      await onChanged();
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAction = async (body, actionId) => {
+    setBusy(true);
+    setError('');
+    try {
+      const path = actionId
+        ? `/incidents/${item._id}/actions/${actionId}`
+        : `/incidents/${item._id}/actions`;
+      const data = await request(path, {
+        token,
+        method: actionId ? 'PATCH' : 'POST',
+        body: JSON.stringify(body),
+      });
+      setDetail(data.incident);
+      if (!actionId) setActionForm({ title: '', owner: '', dueDate: defaultActionDueDate() });
       await onChanged();
       return true;
     } catch (requestError) {
@@ -515,6 +562,123 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
           </>
         )}
 
+        {detail.recordType !== 'public' && (
+          <section className="pm-drawer-block" aria-label="Corrective actions">
+            <div className="pm-drawer-block-head">
+              <h3>
+                <ClipboardCheck size={15} /> Prevention actions
+              </h3>
+              <span>
+                {
+                  (detail.correctiveActions || []).filter((action) => action.status !== 'Done')
+                    .length
+                }{' '}
+                open
+              </span>
+            </div>
+            <p className="pm-action-intro">
+              Turn the incident’s cause and fix into assigned work that prevents a repeat.
+            </p>
+
+            {(detail.correctiveActions || []).length > 0 ? (
+              <div className="pm-action-list">
+                {detail.correctiveActions.map((action) => {
+                  const overdue =
+                    action.status !== 'Done' &&
+                    action.dueDate < new Date().toISOString().slice(0, 10);
+                  return (
+                    <article className="pm-action-card" key={action._id}>
+                      <div className="pm-action-card-copy">
+                        <strong>{action.title}</strong>
+                        <span>
+                          Owner: {action.owner} · Due {formatActionDueDate(action.dueDate)}
+                        </span>
+                        {overdue && <span className="pm-action-overdue">Overdue</span>}
+                      </div>
+                      <label className="sr-only" htmlFor={`action-status-${action._id}`}>
+                        Status for {action.title}
+                      </label>
+                      <select
+                        id={`action-status-${action._id}`}
+                        className="pm-auth-input pm-action-status"
+                        value={action.status}
+                        disabled={busy}
+                        onChange={(event) => saveAction({ status: event.target.value }, action._id)}
+                      >
+                        {['Open', 'In Progress', 'Done'].map((value) => (
+                          <option key={value}>{value}</option>
+                        ))}
+                      </select>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : detail.status !== 'Resolved' ? (
+              <div className="pm-action-empty">
+                Resolve this incident with a root cause and fix to create prevention work.
+              </div>
+            ) : (
+              <div className="pm-action-empty">No prevention actions recorded yet.</div>
+            )}
+
+            {detail.status === 'Resolved' && (
+              <form
+                className="pm-action-form"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  await saveAction(actionForm);
+                }}
+              >
+                <label className="pm-field">
+                  Action
+                  <input
+                    className="pm-auth-input"
+                    value={actionForm.title}
+                    onChange={(event) =>
+                      setActionForm({ ...actionForm, title: event.target.value })
+                    }
+                    maxLength="140"
+                    minLength="5"
+                    required
+                    placeholder="What should the team change or automate?"
+                  />
+                </label>
+                <div className="pm-field-grid">
+                  <label className="pm-field">
+                    Owner
+                    <input
+                      className="pm-auth-input"
+                      value={actionForm.owner}
+                      onChange={(event) =>
+                        setActionForm({ ...actionForm, owner: event.target.value })
+                      }
+                      maxLength="100"
+                      required
+                      placeholder="Name"
+                    />
+                  </label>
+                  <label className="pm-field">
+                    Due date
+                    <input
+                      className="pm-auth-input"
+                      type="date"
+                      value={actionForm.dueDate}
+                      onChange={(event) =>
+                        setActionForm({ ...actionForm, dueDate: event.target.value })
+                      }
+                      required
+                    />
+                  </label>
+                </div>
+                <button type="submit" className="pm-btn pm-btn-outline pm-btn-sm" disabled={busy}>
+                  {busy ? <LoaderCircle className="spin" size={14} /> : <Plus size={14} />}
+                  Add prevention action
+                </button>
+              </form>
+            )}
+          </section>
+        )}
+
         <div className="pm-drawer-block">
           <div className="pm-drawer-block-head">
             <h3>Investigation timeline</h3>
@@ -633,13 +797,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
 }
 
 export function downloadReport(item) {
-  const timeline = (item.timeline || [])
-    .map(
-      (event) =>
-        `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`,
-    )
-    .join('\n');
-  const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n${item.codeLinkUrl ? `- GitHub issue or pull request: ${item.codeLinkUrl}\n` : ''}\n## Summary\n${item.description}\n\n${item.impact ? `## Impact\n${item.impact}\n\n` : ''}${item.rootCause ? `## Root cause\n${item.rootCause}\n\n` : ''}${item.contributingFactors ? `## Contributing factors\n${item.contributingFactors}\n\n` : ''}## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n${item.sourceUrl ? `\n## Original source\n${item.sourceLabel}: ${item.sourceUrl}\n` : ''}`;
+  const report = buildPostmortemReport(item);
   const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }));
   const link = document.createElement('a');
   link.href = url;

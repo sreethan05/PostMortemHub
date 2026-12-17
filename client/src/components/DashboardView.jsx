@@ -185,6 +185,17 @@ export default function DashboardView({
             <span>Same service and normalized cause text</span>
           </div>
         </article>
+
+        <article className="pm-metric-card">
+          <div>
+            <div className="pm-metric-value">{metrics.openActions ?? 0}</div>
+            <div className="pm-metric-label">Open prevention actions</div>
+          </div>
+          <div className="pm-metric-axis">
+            <span>Overdue: {metrics.overdueActions ?? 0}</span>
+            <span>Workspace follow-ups</span>
+          </div>
+        </article>
       </section>
 
       {/* Filter Row */}

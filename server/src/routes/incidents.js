@@ -7,9 +7,16 @@ import { findSimilar } from '../services/similarity.js';
 
 const router = Router();
 const allowedStatus = ['Open', 'Investigating', 'Mitigated', 'Resolved'];
+const allowedActionStatus = ['Open', 'In Progress', 'Done'];
 
 function isJsonObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseDueDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : value;
 }
 
 router.use(requireAuth);
@@ -58,16 +65,22 @@ router.get('/metrics', async (_req, res) => {
       { $group: { _id: '$service' } },
     ]),
     Incident.find(workspace)
-      .select('openedAt resolvedAt status service rootCause recordType')
+      .select('openedAt resolvedAt status service rootCause recordType correctiveActions')
       .lean(),
   ]);
   const repeatedCauses = repeatedRootCauseSummary(workspaceIncidents);
+  const actions = workspaceIncidents.flatMap((incident) => incident.correctiveActions || []);
+  const openActions = actions.filter((action) => action.status !== 'Done');
+  const today = new Date().toISOString().slice(0, 10);
+  const overdueActions = openActions.filter((action) => action.dueDate && action.dueDate < today);
 
   res.json({
     open,
     critical,
     services: services.length,
     avgResolutionHours: averageResolutionHours(workspaceIncidents),
+    openActions: openActions.length,
+    overdueActions: overdueActions.length,
     ...repeatedCauses,
   });
 });
@@ -131,6 +144,131 @@ router.get('/:id', async (req, res) => {
   const incident = await Incident.findById(req.params.id).lean();
   if (!incident) return res.status(404).json({ error: 'Incident not found.' });
   res.json({ incident });
+});
+
+router.post('/:id/actions', async (req, res) => {
+  if (!isJsonObject(req.body)) {
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  }
+
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) return res.status(404).json({ error: 'Incident not found.' });
+  if (incident.recordType === 'public') {
+    return res.status(403).json({ error: 'Public reference records are read-only.' });
+  }
+  if (incident.status !== 'Resolved' || !incident.rootCause?.trim() || !incident.fix?.trim()) {
+    return res.status(400).json({
+      error: 'Resolve the incident with a root cause and fix before adding follow-up actions.',
+    });
+  }
+
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  const owner = typeof req.body.owner === 'string' ? req.body.owner.trim() : '';
+  const dueDate = parseDueDate(req.body.dueDate);
+  if (title.length < 5 || title.length > 140) {
+    return res.status(400).json({ error: 'Action title must be between 5 and 140 characters.' });
+  }
+  if (!owner || owner.length > 100) {
+    return res.status(400).json({ error: 'Action owner must be between 1 and 100 characters.' });
+  }
+  if (!dueDate) return res.status(400).json({ error: 'Choose a valid due date.' });
+
+  incident.correctiveActions.push({
+    title,
+    owner,
+    dueDate,
+    status: 'Open',
+    createdBy: req.user.name,
+    completedAt: null,
+  });
+  incident.timeline.push({
+    kind: 'action',
+    message: `Created corrective action: ${title}`,
+    actor: req.user.name,
+  });
+  await incident.save();
+  res.status(201).json({ incident, action: incident.correctiveActions.at(-1) });
+});
+
+router.patch('/:id/actions/:actionId', async (req, res) => {
+  if (!isJsonObject(req.body)) {
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  }
+
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) return res.status(404).json({ error: 'Incident not found.' });
+  if (incident.recordType === 'public') {
+    return res.status(403).json({ error: 'Public reference records are read-only.' });
+  }
+  const action = incident.correctiveActions.id(req.params.actionId);
+  if (!action) return res.status(404).json({ error: 'Corrective action not found.' });
+
+  const fields = ['title', 'owner', 'dueDate', 'status'];
+  if (!fields.some((field) => req.body[field] !== undefined)) {
+    return res
+      .status(400)
+      .json({ error: 'Provide at least one corrective action field to update.' });
+  }
+  if (req.body.title !== undefined) {
+    if (
+      typeof req.body.title !== 'string' ||
+      req.body.title.trim().length < 5 ||
+      req.body.title.trim().length > 140
+    ) {
+      return res.status(400).json({ error: 'Action title must be between 5 and 140 characters.' });
+    }
+  }
+  if (req.body.owner !== undefined) {
+    if (
+      typeof req.body.owner !== 'string' ||
+      !req.body.owner.trim() ||
+      req.body.owner.trim().length > 100
+    ) {
+      return res.status(400).json({ error: 'Action owner must be between 1 and 100 characters.' });
+    }
+  }
+  if (req.body.dueDate !== undefined && !parseDueDate(req.body.dueDate)) {
+    return res.status(400).json({ error: 'Choose a valid due date.' });
+  }
+  if (req.body.status !== undefined && !allowedActionStatus.includes(req.body.status)) {
+    return res.status(400).json({ error: 'Choose a valid corrective action status.' });
+  }
+
+  const previousStatus = action.status;
+  const previousTitle = action.title;
+  if (req.body.title !== undefined) action.title = req.body.title.trim();
+  if (req.body.owner !== undefined) action.owner = req.body.owner.trim();
+  if (req.body.dueDate !== undefined) action.dueDate = parseDueDate(req.body.dueDate);
+  if (req.body.status !== undefined) {
+    action.status = req.body.status;
+    action.completedAt =
+      req.body.status === 'Done'
+        ? previousStatus === 'Done'
+          ? action.completedAt || new Date()
+          : new Date()
+        : null;
+  }
+
+  if (req.body.status !== undefined && req.body.status !== previousStatus) {
+    const message =
+      req.body.status === 'Done'
+        ? `Completed corrective action: ${action.title}`
+        : `Corrective action status changed to ${req.body.status}: ${action.title}`;
+    incident.timeline.push({ kind: 'action', message, actor: req.user.name });
+  } else if (
+    req.body.title !== undefined ||
+    req.body.owner !== undefined ||
+    req.body.dueDate !== undefined
+  ) {
+    incident.timeline.push({
+      kind: 'action',
+      message: `Updated corrective action: ${previousTitle}`,
+      actor: req.user.name,
+    });
+  }
+
+  await incident.save();
+  res.json({ incident, action });
 });
 
 router.patch('/:id', async (req, res) => {

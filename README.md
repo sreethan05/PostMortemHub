@@ -7,6 +7,7 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Engineer and admin sign-in with role-based access.
 - Report incidents, assign owners, update statuses, and record timestamped investigation notes.
 - Require a root cause and fix before resolving a workspace incident.
+- Convert resolved incidents into assigned, due-dated corrective actions; track open, overdue, and completed work in the timeline and dashboard.
 - Search/filter by symptoms, service, root cause, fix, status, severity, and record source.
 - Ask-style search prompts map to transparent filters and keyword search over saved records.
 - Similar incidents explain matching service and symptom terms, show historical cause/fix evidence, and link to a cited source report when available. Suggestions below an 8% match score are hidden; the score includes a 15-point same-service boost.
@@ -18,7 +19,7 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 
 ## Stack and architecture
 
-React + Vite → Express/Node REST API → MongoDB/Mongoose. The backend owns validation, lifecycle rules, authentication, and role checks.
+React + Vite → Express/Node REST API → MongoDB/Mongoose. The backend owns validation, lifecycle rules, authentication, and role checks; incidents embed their attributed timeline and corrective actions.
 
 ```text
 client/src/             React interface, prompt parser, and API client
@@ -42,6 +43,8 @@ Dashboard metrics use workspace records only:
 - **Affected services**: distinct services with at least one open workspace incident.
 - **Average resolution time**: arithmetic mean of non-negative `resolvedAt - openedAt` durations for currently resolved workspace incidents with valid timestamps, rounded to one decimal hour. Reopened incidents are excluded until resolved again.
 - **Repeated root causes**: groups with two or more currently resolved workspace incidents on the same service and the same normalized cause text. Normalization ignores case, accents, whitespace, and punctuation; it does not infer semantic equivalence.
+- **Open prevention actions**: corrective actions on workspace incidents whose status is not `Done`.
+- **Overdue prevention actions**: open corrective actions whose due date is before the current UTC calendar date. Public examples are excluded.
 
 ## Requirements
 

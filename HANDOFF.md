@@ -4,6 +4,10 @@
 
 PostMortem Hub is a MERN incident-learning workspace for engineers and admins. The local API, React client, and MongoDB run on ports 4000, 5173, and 27017. The public repository is `https://github.com/sreethan05/PostMortemHub`.
 
+## Current task
+
+Completed the corrective-action workflow in `PLAN.md`: resolved workspace incidents can carry assigned, due-dated prevention work; the drawer creates actions and tracks their status; workspace metrics report open and overdue follow-ups. Public records remain read-only. The exported Markdown postmortem includes action owner, due date, status, and completion time.
+
 ## Implemented workflows
 
 - JWT sign-in with Engineer and Admin roles.
@@ -14,6 +18,7 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 - Recommend resolved incidents using explainable keyword overlap, a same-service boost, and an 8% minimum score to suppress weak cross-service matches.
 - Show resolution time, timeline entries, and related evidence for each incident.
 - Show workspace-only metrics for open incidents, critical incidents, affected services, average resolution duration, and repeated normalized root causes.
+- Turn resolved incidents into assigned corrective actions with due dates, Open/In Progress/Done status, completion timestamps, timeline audit events, and open/overdue workspace metrics.
 - Keep three source-linked, read-only public case summaries separate from workspace records and metrics.
 - Import sanitized local workspace records from JSON. Private records are not part of the public seed data.
 
@@ -45,6 +50,16 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 - `npm audit --omit=dev`: zero vulnerabilities.
 - Live API/MongoDB workflow: signed in as the seeded Engineer/Admin, created 11 temporary incidents, confirmed text search returned 10 items on page one and 1 on page two, confirmed the service facet included a page-two service, observed HTTP 400 for an incomplete resolution, saved a complete resolution, then deleted all 11 temporary records as Admin.
 - `git diff --check`: passed before the final documentation update; rerun before commit.
+
+## Corrective-action verification on 2026-12-17
+
+- `npm test`: 30 server tests and 12 client tests passed, including action creation/validation, public-record protection, completion/reopen timestamps, workspace open/overdue metrics, and Markdown export content.
+- `npm run build --workspace client`: passed; Vite built the production assets.
+- `npm audit --omit=dev`: zero vulnerabilities.
+- Live local API/MongoDB workflow: created a temporary resolved workspace incident, added a past-due action, confirmed open and overdue metrics increased, marked it Done, confirmed `completedAt` and the timeline event, and confirmed both metrics returned to baseline. A public-record write returned HTTP 403. The temporary incident was deleted.
+- Vite served the updated detail drawer and dashboard modules over the local client. The production React build also passed.
+- This feature slice was edited directly and independently checked; it is not claimed as a Code0-assisted activity. Existing Code0 notes remain limited to actual extension interactions.
+- `git diff --check` passed after code and docs changes.
 
 ## Verification completed on 2026-12-17
 

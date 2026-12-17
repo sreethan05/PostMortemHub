@@ -1053,7 +1053,7 @@ button:disabled {
 
 .pm-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 24px;
 }
@@ -1594,6 +1594,76 @@ button:disabled {
   color: var(--ink-muted);
 }
 
+.pm-action-intro {
+  margin: -2px 0 12px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pm-action-list {
+  display: grid;
+  gap: 8px;
+}
+
+.pm-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+
+.pm-action-card-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pm-action-card-copy strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pm-action-card-copy span {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.pm-action-card-copy .pm-action-overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.pm-action-status {
+  flex: 0 0 132px;
+  height: 34px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.pm-action-empty {
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pm-action-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
 .pm-analytics-box {
   margin: 14px 0;
   padding: 14px;
@@ -1836,6 +1906,14 @@ button:disabled {
     flex-wrap: wrap;
     justify-content: flex-start;
     padding-right: 36px;
+  }
+  .pm-action-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .pm-action-status {
+    flex-basis: auto;
+    width: 100%;
   }
 }
 

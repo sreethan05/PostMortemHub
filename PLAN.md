@@ -84,3 +84,39 @@ Verification for this pass: focused server tests, the full `npm test` suite, `np
 - Login attempts are rate-limited; CORS accepts only configured frontend origins.
 - Added API-route and importer tests, formatted the touched application modules, and documented process-memory scaling limits.
 - Full test/build/audit checks and live pagination, facet, resolution, and cleanup workflows passed; exact output is in `HANDOFF.md`.
+
+## Incident-to-prevention iteration — corrective actions
+
+### Outcome
+Make a resolved incident lead to owned, due-dated prevention work that is visible until completed. A corrective action is a tracked follow-up attached to its incident, with a title, owner, due date, status, creator, and completion timestamp.
+
+### Rules and architecture
+- Store actions as embedded, validated Incident subdocuments; their lifecycle belongs to the incident and they can be fetched with incident details.
+- Only resolved workspace incidents with a root cause and fix can receive new actions. Public postmortems remain read-only.
+- Authenticated workspace engineers and admins can create and update actions. Status is `Open`, `In Progress`, or `Done`; completing or reopening an action updates its completion timestamp and the parent incident timeline.
+- Extend workspace-only metrics with open and overdue action counts. Public records must never affect these counts.
+- The detail drawer owns action creation and status updates. Dashboard metrics make unfinished follow-ups visible at a glance.
+
+### File slices (single lead; no concurrent edits)
+1. Backend model, validation, nested action API, audit events, and metrics: `server/src/models/Incident.js`, `server/src/routes/incidents.js`.
+2. Backend regression coverage: `server/test/incidents.api.test.js`.
+3. Detail and dashboard UI: `client/src/components/IncidentModals.jsx`, `client/src/components/DashboardView.jsx`.
+4. Assessment docs and verified handoff: `README.md`, `docs/demo-walkthrough.md`, `HANDOFF.md`.
+
+### Verification
+- `npm test`
+- `npm run build --workspace client`
+- `npm audit --omit=dev`
+- Live local workflow: resolve a temporary workspace incident, create/assign an action, mark it done, verify the audit trail and workspace-only metrics, confirm public records reject writes, then remove test records.
+- Review every staged path; leave existing untracked files untouched.
+
+### Deployment target
+Local app and local MongoDB only; no production writes or deployment.
+
+## Corrective-action iteration status — 2026-12-17
+
+- Embedded corrective-action subdocuments and authenticated create/update endpoints are implemented with title, owner, ISO calendar due date, status, creator, and completion timestamp validation.
+- New actions require a resolved workspace incident with a recorded root cause and fix. Public records reject action writes; action lifecycle changes are attributed in the parent incident timeline.
+- The incident detail drawer creates actions and tracks status. Dashboard metrics count open/overdue workspace actions, and Markdown postmortems export the assigned actions and their completion state.
+- Supertest and client utility tests cover the lifecycle, permissions, metrics, and export content. Full test, production build, dependency audit, and local MongoDB/API smoke checks passed; observed details are in `HANDOFF.md`.
+- The metric calculation reads workspace incidents into application memory, consistent with the existing documented assessment-scale limitation.
