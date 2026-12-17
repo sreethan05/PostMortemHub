@@ -9,6 +9,7 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Require a root cause and fix before resolving a workspace incident.
 - Check for related resolved incidents while drafting a report, with match evidence and recorded causes/fixes available before submission.
 - Convert resolved incidents into assigned, due-dated corrective actions; track open, overdue, and completed work in the timeline and dashboard.
+- Review workspace follow-ups in a dedicated action board with owner/service search, status and overdue filters, pagination, and direct links to full incident details.
 - Search/filter by symptoms, service, root cause, fix, status, severity, and record source.
 - Ask-style search prompts map to transparent filters and keyword search over saved records.
 - Similar incidents explain matching service and symptom terms, show historical cause/fix evidence, and link to a cited source report when available. Suggestions below an 8% match score are hidden; the score includes a 15-point same-service boost.
@@ -26,7 +27,7 @@ React + Vite → Express/Node REST API → MongoDB/Mongoose. The backend owns va
 ```text
 client/src/             React interface, prompt parser, and API client
 server/src/models/      Mongoose schemas and indexes
-server/src/routes/      Login and incident REST endpoints
+server/src/routes/      Authentication, incident, and corrective-action endpoints
 server/src/middleware/  Authentication and error handling
 server/src/services/    Similarity evidence, GitHub-link validation, and analytics
 server/src/scripts/     Public case seeding, text-index migration, and local workspace JSON import
@@ -118,7 +119,7 @@ npm run build --workspace client
 npm audit --omit=dev
 ```
 
-The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, search relevance, CORS, the resolved-incident invariant, and bounded draft-history lookup. Client tests cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
+The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, incident search relevance, action board filters/pagination/auth, CORS, the resolved-incident invariant, and bounded draft-history lookup. Client tests cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics and board, public-record exclusion, resolution/reopen behavior, and postmortem export.
 
 ## Code0 development experience
 

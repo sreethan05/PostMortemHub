@@ -18,7 +18,7 @@ Incident knowledge gets lost across chats and memory. PostMortem Hub keeps repor
 
 - `client/`: React + Vite single-page application; API calls go through a small client module.
 - `server/`: Node.js + Express REST API, validation, auth middleware, business rules, and Mongoose models.
-- MongoDB stores users, services, incidents, and embedded timeline events.
+- MongoDB stores users, services, incidents, and each incident's embedded timeline and corrective actions.
 - JWT auth; passwords hashed with bcrypt; secrets are environment variables.
 
 ## Delivery slices
@@ -174,3 +174,33 @@ Show a short list of matching resolved incidents while an engineer drafts a new 
 - The report form waits for a useful title/description, debounces lookups, aborts stale requests, and displays prior causes/fixes and source links without persisting the draft.
 - Added route coverage for validation, relevance evidence, and the bounded search; the live local lookup returned the expected temporary resolved record without changing the record count.
 - Full server/client tests, client production build, production dependency audit, formatting, and whitespace checks passed; see `HANDOFF.md` for observed output.
+
+## Next iteration — workspace prevention board
+
+### Outcome
+Give engineers one place to review and manage follow-up work across incidents, rather than opening each postmortem individually.
+
+### Rules and architecture
+- Add an authenticated, workspace-only API that unwinds embedded corrective actions, filters by status/due/search, and paginates in MongoDB.
+- Keep public source records out of the board. Return only the action fields and parent incident ID needed to render rows; fetch the full incident only when the user opens it.
+- Add a dedicated Follow-ups navigation view with open/overdue context, server-backed search, status and overdue filters, and pagination.
+- Refresh the board after action status changes and retain the incident detail drawer as the single edit workflow.
+
+### File slices (single lead; no concurrent edits)
+1. Authenticated paginated action endpoint: `server/src/routes/actions.js`, `server/src/index.js`, `server/test/actions.api.test.js`.
+2. Action board view and navigation wiring: `client/src/components/ActionsView.jsx`, `client/src/components/Sidebar.jsx`, `client/src/App.jsx`, `client/src/styles.css`.
+3. README/demo and measured verification: `README.md`, `docs/demo-walkthrough.md`, `HANDOFF.md`.
+
+### Verification
+- `npm test`
+- `npm run build --workspace client`
+- `npm audit --omit=dev`
+- Live local test: create workspace action, verify board filters/pagination/owner and due date, open parent incident, change action status, then verify refresh and clean up temporary data.
+- Preserve existing untracked user folders; commit only named application and documentation files.
+
+## Prevention-board iteration status — 2026-12-17
+
+- Added authenticated `GET /api/actions` using a MongoDB aggregation pipeline that limits results to workspace incidents, filters nested action status/due/search fields, and paginates in MongoDB.
+- Added an accessible Follow-ups sidebar view with server-backed search, status/overdue filters, open/overdue summaries, pagination, and a fetch of full incident details when opening a parent record.
+- Action changes in the existing incident drawer refresh both workspace metrics and the action board.
+- Added Supertest coverage for workspace scoping, escaped search input, status/overdue filtering, pagination, invalid filters, and authentication. Full automated and live workflow results are recorded in `HANDOFF.md`.

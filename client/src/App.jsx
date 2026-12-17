@@ -5,6 +5,7 @@ import { parseIncidentPrompt } from './search.js';
 import LoginPage from './components/LoginPage.jsx';
 import PortalHeader from './components/PortalHeader.jsx';
 import Sidebar from './components/Sidebar.jsx';
+import ActionsView from './components/ActionsView.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import CatalogView from './components/CatalogView.jsx';
 import { AccountView, StatusView } from './components/WorkspaceSubViews.jsx';
@@ -28,6 +29,7 @@ export default function App() {
   const [incidents, setIncidents] = useState([]);
   const [services, setServices] = useState([]);
   const [metrics, setMetrics] = useState({});
+  const [actionsRevision, setActionsRevision] = useState(0);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [severity, setSeverity] = useState('');
@@ -148,6 +150,7 @@ export default function App() {
 
   const refreshAfterChange = async (message) => {
     await load();
+    setActionsRevision((revision) => revision + 1);
     notify(message);
   };
 
@@ -248,6 +251,7 @@ export default function App() {
               setView('dashboard');
             }}
             openCount={metrics.open ?? 0}
+            actionCount={metrics.openActions ?? 0}
             user={session.user}
             onSignOut={signOut}
             mobileOpen={mobileNavOpen}
@@ -345,6 +349,15 @@ export default function App() {
                 onSelectIncident={setSelected}
                 onOpenReport={() => setModalOpen(true)}
                 publicOnly
+              />
+            )}
+
+            {view === 'actions' && (
+              <ActionsView
+                token={session.token}
+                metrics={metrics}
+                revision={actionsRevision}
+                onSelectIncident={setSelected}
               />
             )}
 

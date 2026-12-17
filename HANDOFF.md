@@ -6,7 +6,7 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 
 ## Current task
 
-Completed the current assessment-strengthening iterations: resolved workspace incidents can carry assigned, due-dated prevention work; the drawer creates actions and tracks their status; workspace metrics report open and overdue follow-ups. Reporters can also check similar resolved history before submitting a new incident. Draft lookup is read-only and exposes the same match evidence and historical cause/fix used by detail suggestions.
+Completed the current assessment-strengthening iterations: reporters can review similar resolved incidents before submission, and the Follow-ups workspace lists assigned prevention work across incidents with search, status/overdue filters, and pagination. Engineers open the parent report to change action status; workspace metrics and the queue refresh afterward.
 
 ## Implemented workflows
 
@@ -20,6 +20,7 @@ Completed the current assessment-strengthening iterations: resolved workspace in
 - Show workspace-only metrics for open incidents, critical incidents, affected services, average resolution duration, and repeated normalized root causes.
 - Turn resolved incidents into assigned corrective actions with due dates, Open/In Progress/Done status, completion timestamps, timeline audit events, and open/overdue workspace metrics.
 - Check for relevant resolved workspace or public incidents while drafting a report; return recorded causes/fixes and transparent keyword match evidence before the report is created.
+- Review all workspace corrective actions in a searchable, paginated queue; filter by status or overdue date and open the complete parent incident.
 - Keep three source-linked, read-only public case summaries separate from workspace records and metrics.
 - Import sanitized local workspace records from JSON. Private records are not part of the public seed data.
 
@@ -71,6 +72,15 @@ Completed the current assessment-strengthening iterations: resolved workspace in
 - Live local API/MongoDB workflow: signed in as the seeded Engineer, created a temporary resolved workspace record, submitted draft text to `/api/incidents/similar`, and confirmed the record was returned with same-service/shared-symptom evidence and its cause/fix. The incident count did not change during lookup; the temporary record was deleted.
 - Vite served the updated incident form and draft-match styles. No full browser automation was run for this iteration.
 - The candidate set is bounded to the 500 most recently resolved records; matching remains keyword-based.
+
+## Workspace prevention-board verification on 2026-12-17
+
+- `npm test`: 35 server tests and 12 client tests passed, including workspace scope, regex-safe search, status/due filters, pagination, authentication, and the earlier corrective-action lifecycle.
+- `npm run build --workspace client`: passed; Vite built the production assets.
+- `npm audit --omit=dev`: zero vulnerabilities.
+- Prettier checks for the modified JavaScript modules and `git diff --check` passed.
+- Live local workflow: created and resolved a temporary incident, added 11 owned follow-up actions, verified action search/status/overdue filtering and pagination (10 records then 1), marked the overdue action Done, confirmed it left the overdue list, opened the parent incident detail, and deleted the test incident as Admin.
+- Vite served the new action-board view and sidebar; the view shows only workspace actions and loads complete incident details when an action's parent is opened.
 
 ## Verification completed on 2026-12-17
 

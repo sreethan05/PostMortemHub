@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
+import actionRoutes from './routes/actions.js';
 import incidentRoutes from './routes/incidents.js';
 import { errorHandler } from './middleware/errors.js';
 dotenv.config();
@@ -39,6 +40,7 @@ app.get('/api/health', (_req, res) =>
 );
 
 app.use('/api/auth', authRoutes);
+app.use('/api/actions', actionRoutes);
 app.use('/api/incidents', incidentRoutes);
 app.use(errorHandler);
 

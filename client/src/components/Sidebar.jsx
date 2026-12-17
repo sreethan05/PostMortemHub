@@ -2,6 +2,7 @@ import {
   Activity,
   Box,
   Check,
+  ClipboardCheck,
   FileText,
   LayoutGrid,
   LogOut,
@@ -16,6 +17,7 @@ export default function Sidebar({
   selectedService,
   onSelectService,
   openCount,
+  actionCount,
   user,
   onSignOut,
   mobileOpen,
@@ -38,6 +40,15 @@ export default function Sidebar({
           >
             <LayoutGrid size={17} />
             <span>Dashboard</span>
+          </button>
+          <button
+            type="button"
+            className={`pm-nav-item ${view === 'actions' ? 'active' : ''}`}
+            onClick={() => select('actions')}
+          >
+            <ClipboardCheck size={17} />
+            <span>Follow-ups</span>
+            {actionCount > 0 && <span className="pm-nav-count">{actionCount}</span>}
           </button>
           <button
             type="button"
@@ -74,7 +85,9 @@ export default function Sidebar({
                 }}
               >
                 <Activity size={15} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                >
                   {name}
                 </span>
                 {selectedService === name && <Check size={14} className="pm-nav-chevron" />}
