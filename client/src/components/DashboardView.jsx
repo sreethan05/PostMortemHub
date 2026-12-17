@@ -52,7 +52,7 @@ export default function DashboardView({
       <div className="pm-page-head">
         <div>
           <h1>Dashboard</h1>
-          <p>Production incidents and source-linked public postmortems.</p>
+          <p>Coordinate response, link code fixes, and learn from recurring causes.</p>
         </div>
         <div className="pm-page-head-actions">
           <button type="button" className="pm-btn pm-btn-primary" onClick={onOpenReport}>
@@ -142,7 +142,7 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 3 Backend Metric Cards (/api/incidents/metrics) */}
+      {/* Workspace-only metrics from /api/incidents/metrics */}
       <section className="pm-metrics-grid" aria-label="Workspace metrics">
         <article className="pm-metric-card">
           <div>
@@ -172,6 +172,17 @@ export default function DashboardView({
           </div>
           <div className="pm-metric-axis">
             <span>Resolved workspace records</span>
+          </div>
+        </article>
+
+        <article className="pm-metric-card">
+          <div>
+            <div className="pm-metric-value">{metrics.repeatRootCauses ?? 0}</div>
+            <div className="pm-metric-label">Repeated root causes</div>
+          </div>
+          <div className="pm-metric-axis pm-metric-axis-stacked">
+            <span>{metrics.incidentsWithRepeatRootCause ?? 0} resolved incidents in repeated groups</span>
+            <span>Same service and normalized cause text</span>
           </div>
         </article>
       </section>

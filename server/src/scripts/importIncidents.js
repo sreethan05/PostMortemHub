@@ -31,6 +31,7 @@ const normalized = records.map((item, index) => {
     impact: item.impact || '',
     contributingFactors: item.contributingFactors || '',
     fix: item.fix || '',
+    codeLinkUrl: item.codeLinkUrl || '',
     recordType: 'workspace',
     sourceLabel: 'Imported workspace incident',
     openedAt: item.openedAt ? new Date(item.openedAt) : new Date(),

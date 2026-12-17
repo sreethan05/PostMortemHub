@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "test": "node --test",
     "seed": "node src/scripts/seed.js",
+    "migrate:search-index": "node src/scripts/migrateIncidentSearchIndex.js",
     "import": "node src/scripts/importIncidents.js"
   },
   "dependencies": {

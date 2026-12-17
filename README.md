@@ -7,12 +7,13 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Engineer and admin sign-in with role-based access.
 - Report incidents, assign owners, update statuses, and record timestamped investigation notes.
 - Require a root cause and fix before resolving a workspace incident.
-- Search/filter by words, status, severity, service, and record source.
+- Search/filter by symptoms, service, root cause, fix, status, severity, and record source.
 - Ask-style search prompts map to transparent filters and keyword search over saved records.
-- Similar incidents show the source record and explain keyword overlap.
+- Similar incidents explain matching service and symptom terms, show historical cause/fix evidence, and link to a cited source report when available. Suggestions below an 8% match score are hidden; the score includes a 15-point same-service boost.
+- Attach a valid GitHub issue or pull request URL to a workspace incident; it appears in its timeline and exported postmortem.
 - Incident details summarize elapsed resolution/open time, timeline entries, and related resolved keyword matches.
 - Public postmortems are attributed and read-only; workspace incidents remain separate and editable.
-- Workspace dashboard metrics exclude public examples.
+- Workspace dashboard metrics exclude public examples and report repeated causes only when resolved workspace incidents share a service and normalized cause text.
 - Export resolved workspace incidents as Markdown postmortems.
 
 ## Stack and architecture
@@ -24,9 +25,23 @@ client/src/             React interface, prompt parser, and API client
 server/src/models/      Mongoose schemas and indexes
 server/src/routes/      Login and incident REST endpoints
 server/src/middleware/  Authentication and error handling
-server/src/services/    Similarity matching
-server/src/scripts/     Public case seeding and local workspace JSON import
+server/src/services/    Similarity evidence, GitHub-link validation, and analytics
+server/src/scripts/     Public case seeding, text-index migration, and local workspace JSON import
 ```
+
+## How this complements GitHub
+
+GitHub remains where engineers review code and manage issues or pull requests. PostMortem Hub records the incident response around that work: impact, severity, owner, timeline, root cause, and fix. Each workspace incident can link to its related GitHub issue or pull request, and the URL is included in the exported postmortem. The link is a user-provided reference; this demo does not authenticate with GitHub, create issues, or synchronize status.
+
+## Analytics definitions
+
+Dashboard metrics use workspace records only:
+
+- **Open incidents**: records whose current status is not `Resolved`.
+- **Critical**: open workspace incidents marked `Critical`.
+- **Affected services**: distinct services with at least one open workspace incident.
+- **Average resolution time**: arithmetic mean of non-negative `resolvedAt - openedAt` durations for currently resolved workspace incidents with valid timestamps, rounded to one decimal hour. Reopened incidents are excluded until resolved again.
+- **Repeated root causes**: groups with two or more currently resolved workspace incidents on the same service and the same normalized cause text. Normalization ignores case, accents, whitespace, and punctuation; it does not infer semantic equivalence.
 
 ## Requirements
 
@@ -44,6 +59,14 @@ server/src/scripts/     Public case seeding and local workspace JSON import
    npm install
    npm run seed --workspace server
    ```
+
+For an existing database that still has the previous text index, migrate it before starting the API:
+
+```bash
+npm run migrate:search-index --workspace server
+```
+
+This replaces only the known previous incident text index; incident documents are preserved. New databases receive the current index from the Mongoose schema during seeding.
 
 5. Run the API and web app:
 
@@ -74,7 +97,7 @@ See [`PUBLIC_POSTMORTEM_AUDIT.md`](PUBLIC_POSTMORTEM_AUDIT.md) for the fact-by-f
 
 ## Import sanitized workspace data
 
-The local importer accepts a JSON array, or an object with an `incidents` array. Each record requires `title`, `description`, and `service`. Optional fields are `severity`, `status`, `assignee`, `reportedBy`, `rootCause`, `impact`, `contributingFactors`, `fix`, `openedAt`, `resolvedAt`, and `timeline`.
+The local importer accepts a JSON array, or an object with an `incidents` array. Each record requires `title`, `description`, and `service`. Optional fields are `severity`, `status`, `assignee`, `reportedBy`, `rootCause`, `impact`, `contributingFactors`, `fix`, `codeLinkUrl`, `openedAt`, `resolvedAt`, and `timeline`.
 
 ```bash
 npm run import --workspace server -- ../path/to/sanitized-incidents.json
@@ -90,19 +113,20 @@ npm run build --workspace client
 npm audit --omit=dev
 ```
 
-The test suites cover duration analytics, prompt parsing, API-client auth/error handling, and keyword similarity (including generic-word false positives). Live MongoDB workflows have checked login, incident creation and text search, resolution validation, similar matches, role-restricted deletion, source-linked public records, and workspace-only metrics.
+The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, and similarity evidence (including generic-word and same-service false positives). The assessment walkthrough also covers search through root cause/fix, GitHub link validation, repeat-cause metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
 
 ## Code0 development experience
 
-The assessment requires Code0 usage. The current `CODE0_WORKLOG.md` explicitly marks Code0 activities as pending; only real extension use should be added there. Before submission, record 3–5 tasks, what Code0 contributed, what you independently verified, and the final outcome.
+The assessment requires Code0 usage. See [`CODE0_WORKLOG.md`](CODE0_WORKLOG.md) for the 3–5 actual extension-assisted activities, the independent verification performed, and their outcomes. Do not submit planned or unverified activity as completed.
 
 ## Known limitations
 
-- Similar-incident suggestions use keyword overlap, not semantic meaning.
+- Similar-incident suggestions use transparent keyword overlap, not semantic meaning; repeated-root-cause analytics require matching normalized cause text.
+- GitHub references are manual links; there is no OAuth, issue creation, or status synchronization.
 - There is no automatic monitoring, alerting, or Slack/email integration.
 - The data model supports a single workspace.
 - The import command currently accepts JSON; map CSV exports to the JSON fields first.
 
-## Screenshots and demo
+## Assessment demo
 
-Add a screenshot and a short walkthrough before final assessment submission. The walkthrough should show prompt search, a cited public case, reporting a workspace incident, adding a timeline update, and resolving it with a cause and fix.
+Follow [`docs/demo-walkthrough.md`](docs/demo-walkthrough.md) for a reproducible five-minute local demonstration using the sourced public examples and a clearly labeled temporary workspace incident. It walks through incident search, matching evidence, investigation, resolution analytics, and Markdown export, then cleans up the temporary record.

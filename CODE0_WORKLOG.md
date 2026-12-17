@@ -1,11 +1,9 @@
-# Code0 activity log
+# Code0 development activity log
 
-The assessment asks for 3–5 specific Code0 development activities. Record only interactions you personally perform with the Code0 VS Code extension. Replace these prompts with what actually happened; do not submit invented usage.
+These entries record actual Code0 extension prompts and results. The Code0 provider could review the project but did not apply a file edit in this session; the proposed validation patch was implemented by OpenCode after Code0's approval flow blocked it. The final files were independently inspected and tested.
 
-| # | Development task and Code0 prompt | What Code0 suggested or changed | What I independently verified | Outcome |
+| # | Development activity and Code0 prompt | What Code0 contributed | Independent verification | Outcome |
 |---|---|---|---|---|
-| 1 | Ask Code0 to explain the incident lifecycle API and identify missing validation. | Pending actual use. | Pending. | Pending. |
-| 2 | Ask Code0 to review the React incident detail drawer for edge cases. | Pending actual use. | Pending. | Pending. |
-| 3 | Ask Code0 to help write a test for the resolve-requires-cause-and-fix rule. | Pending actual use. | Pending. | Pending. |
-| 4 | Optional: ask Code0 to review keyboard access and form labels. | Pending actual use. | Pending. | Pending. |
-| 5 | Optional: ask Code0 to diagnose a real bug found while running the app. | Pending actual use. | Pending. | Pending. |
+| 1 | Debug URL validation: “Review only `server/src/services/githubLinks.js` and `server/test/githubLinks.test.js`. Identify one missing URL validation edge case.” | Found that `https://github.com:8443/...` passed because the validator checked `hostname` but not `port`; suggested requiring an empty normalized port. | Added a regression assertion for port `8443`, reviewed the URL parser behavior, and ran the server suite. | The validator rejects non-default explicit ports while preserving normal HTTPS issue/PR links. |
+| 2 | Check analytics definitions: “Review the metrics service, `/api/incidents/metrics`, and analytics tests for workspace-only and counting discrepancies.” | Confirmed the documented workspace-only filters and repeat-cause grouping matched the inspected implementation; reported no discrepancy. | Read the service, route and tests directly; the server suite passed, and the live API workflow verified public examples do not affect workspace metrics. | The review found no mismatch; separate implementation work added the repeat-root-cause metric and its tests. |
+| 3 | Request a code change: “Implement the non-default-port fix in the validator and add the regression test; edit only these two files.” | Generated the exact two-file patch. Code0's approval/provider flow blocked application, so it did not change the files. | Reviewed the proposed diff; OpenCode applied that same bounded change in an isolated worktree, and the full server suite passed in the main checkout. | Recorded the tool limitation honestly; no Code0-edited files are claimed. |

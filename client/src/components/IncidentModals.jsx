@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Download, LoaderCircle, Shield, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Download, Github, LoaderCircle, Shield, Sparkles, X } from 'lucide-react';
 import { request } from '../api.js';
 import { formatElapsed } from '../analytics.js';
 
@@ -11,6 +11,7 @@ export function IncidentModal({ token, services, onClose, onCreated }) {
     description: '',
     service: services[0] || 'API Gateway',
     severity: 'High',
+    codeLinkUrl: '',
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,6 +80,19 @@ export function IncidentModal({ token, services, onClose, onCreated }) {
           />
         </label>
 
+        <label className="pm-field">
+          GitHub issue or pull request <span className="pm-field-optional">Optional</span>
+          <input
+            name="codeLinkUrl"
+            type="url"
+            maxLength="300"
+            value={form.codeLinkUrl}
+            onChange={update}
+            placeholder="https://github.com/team/repo/issues/42"
+          />
+          <small className="pm-field-hint">Link the code work connected to this incident.</small>
+        </label>
+
         <div className="pm-field-grid">
           <label className="pm-field">
             Service
@@ -126,6 +140,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
   const [cause, setCause] = useState(item.rootCause || '');
   const [fix, setFix] = useState(item.fix || '');
   const [assignee, setAssignee] = useState(item.assignee || '');
+  const [codeLinkUrl, setCodeLinkUrl] = useState(item.codeLinkUrl || '');
   const [suggestions, setSuggestions] = useState([]);
   const [similarLoading, setSimilarLoading] = useState(true);
   const [error, setError] = useState('');
@@ -136,6 +151,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
     setCause(item.rootCause || '');
     setFix(item.fix || '');
     setAssignee(item.assignee || '');
+    setCodeLinkUrl(item.codeLinkUrl || '');
     setError('');
     setSimilarLoading(true);
     let active = true;
@@ -302,6 +318,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                 <input
                   className="pm-auth-input"
                   style={{ height: 38 }}
+                  maxLength="100"
                   value={assignee}
                   onChange={(event) => setAssignee(event.target.value)}
                   placeholder="Name or leave unassigned"
@@ -314,6 +331,43 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                   onClick={() => patch({ assignee })}
                 >
                   Save
+                </button>
+              </div>
+            </div>
+
+            <div className="pm-drawer-block">
+              <div className="pm-drawer-block-head">
+                <h3>Code work</h3>
+                <span>Connect the incident to its fix</span>
+              </div>
+              {detail.codeLinkUrl && (
+                <a
+                  className="pm-btn pm-btn-outline pm-btn-sm pm-code-link"
+                  href={detail.codeLinkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Github size={14} /> Open GitHub issue or pull request <ArrowUpRight size={13} />
+                </a>
+              )}
+              <div className="pm-inline-row">
+                <input
+                  className="pm-auth-input"
+                  type="url"
+                  maxLength="300"
+                  style={{ height: 38 }}
+                  value={codeLinkUrl}
+                  onChange={(event) => setCodeLinkUrl(event.target.value)}
+                  placeholder="https://github.com/team/repo/pull/108"
+                  aria-label="GitHub issue or pull request URL"
+                />
+                <button
+                  type="button"
+                  className="pm-btn pm-btn-outline"
+                  disabled={busy}
+                  onClick={() => patch({ codeLinkUrl })}
+                >
+                  Save link
                 </button>
               </div>
             </div>
@@ -347,6 +401,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                 Root cause
                 <textarea
                   rows="3"
+                  maxLength="5000"
                   value={cause}
                   onChange={(event) => setCause(event.target.value)}
                   placeholder="What led to the incident?"
@@ -356,6 +411,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                 Fix and remediation
                 <textarea
                   rows="3"
+                  maxLength="5000"
                   value={fix}
                   onChange={(event) => setFix(event.target.value)}
                   placeholder="What restored service or prevents a repeat?"
@@ -393,6 +449,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
               <textarea
                 className="pm-auth-input"
                 style={{ height: 'auto', padding: '10px 12px' }}
+                maxLength="1200"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 rows="2"
@@ -426,9 +483,21 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
               <article className="pm-similar-card" key={row.incident._id}>
                 <strong>{row.incident.title}</strong>
                 <span>
-                  {row.incident.service} &middot; {Math.round(row.score * 100)}% keyword overlap
+                  {row.incident.service} &middot; {Math.round(row.score * 100)}% match score
                 </span>
-                {row.incident.fix && <p>Fix: {row.incident.fix}</p>}
+                {row.reasons?.length > 0 && (
+                  <ul className="pm-similar-reasons" aria-label="Why this incident matched">
+                    {row.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                  </ul>
+                )}
+                {row.incident.fix && (
+                  <p><b>Recorded fix:</b> {row.incident.fix}</p>
+                )}
+                {row.incident.sourceUrl && (
+                  <a href={row.incident.sourceUrl} target="_blank" rel="noreferrer">
+                    Read sourced postmortem <ArrowUpRight size={13} />
+                  </a>
+                )}
               </article>
             ))}
           </div>
@@ -470,7 +539,7 @@ export function downloadReport(item) {
   const timeline = (item.timeline || [])
     .map((event) => `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`)
     .join('\n');
-  const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n\n## Summary\n${item.description}\n\n${item.impact ? `## Impact\n${item.impact}\n\n` : ''}${item.rootCause ? `## Root cause\n${item.rootCause}\n\n` : ''}${item.contributingFactors ? `## Contributing factors\n${item.contributingFactors}\n\n` : ''}## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n${item.sourceUrl ? `\n## Original source\n${item.sourceLabel}: ${item.sourceUrl}\n` : ''}`;
+  const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n${item.codeLinkUrl ? `- GitHub issue or pull request: ${item.codeLinkUrl}\n` : ''}\n## Summary\n${item.description}\n\n${item.impact ? `## Impact\n${item.impact}\n\n` : ''}${item.rootCause ? `## Root cause\n${item.rootCause}\n\n` : ''}${item.contributingFactors ? `## Contributing factors\n${item.contributingFactors}\n\n` : ''}## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n${item.sourceUrl ? `\n## Original source\n${item.sourceLabel}: ${item.sourceUrl}\n` : ''}`;
   const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }));
   const link = document.createElement('a');
   link.href = url;
