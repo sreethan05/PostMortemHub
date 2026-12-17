@@ -27,6 +27,25 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 - Fixed page-level horizontal scrolling on narrow screens while preserving the table's own horizontal scroll area.
 - Added a repeatable local assessment demo in `docs/demo-walkthrough.md` and accurate Code0 activity notes in `CODE0_WORKLOG.md`.
 
+## Remediation completed on 2026-12-17
+
+- A resolved workspace incident can no longer have its cause or fix cleared by a PATCH that omits `status`; the route validates the resulting status.
+- The JSON importer rejects resolved records without both fields, trims valid values, and performs validation before connecting to MongoDB.
+- Failed investigation-note saves preserve the typed note for retry.
+- Incidents and public reports now use server-side search, text-score relevance, pagination, and a service-facets endpoint that is independent of the current page.
+- Expired authenticated requests clear the local session and return the user to sign-in. JWT verification errors return 401; user database failures reach the server error handler.
+- Login attempts are limited to 10 failures per 15-minute window. CORS allows the configured `CLIENT_ORIGIN` or comma-separated `CLIENT_ORIGINS`; the default is the local Vite origin.
+- Added Supertest coverage for successful and invalid login input, permissions, resolution validation, search ranking, CORS, and auth database failures; added importer and client session-expiry tests.
+- Added Prettier configuration and a `npm run format` script for the modified application modules.
+
+## Remediation verification on 2026-12-17
+
+- `npm test`: 26 server tests and 10 client tests passed.
+- `npm run build --workspace client`: passed; Vite built the production assets.
+- `npm audit --omit=dev`: zero vulnerabilities.
+- Live API/MongoDB workflow: signed in as the seeded Engineer/Admin, created 11 temporary incidents, confirmed text search returned 10 items on page one and 1 on page two, confirmed the service facet included a page-two service, observed HTTP 400 for an incomplete resolution, saved a complete resolution, then deleted all 11 temporary records as Admin.
+- `git diff --check`: passed before the final documentation update; rerun before commit.
+
 ## Verification completed on 2026-12-17
 
 - `npm test`: 15 server tests and 9 client tests passed.
@@ -39,7 +58,7 @@ PostMortem Hub is a MERN incident-learning workspace for engineers and admins. T
 
 ## Tool notes and limitations
 
-- Code0 was used for two implementation reviews and a bounded patch request. Its approval/provider flow blocked file application; OpenCode applied the proposed validator/test change in an isolated worktree. `CODE0_WORKLOG.md` records this without claiming Code0 edited files.
+- Code0's earlier non-default-port patch request was blocked; its later resolved-incident route edit was applied and independently verified. The analytics and URL-validation interactions are recorded in `CODE0_WORKLOG.md`; other fixes in this pass were implemented directly and are not claimed as Code0 work.
 - The requested Codex CLI review was attempted, but this account's CLI is configured to `gpt-5.6-sol`, which the ChatGPT account does not support. The code was reviewed manually and checked with the tests, build, and live workflows above.
 - Similarity is keyword-based, not semantic. GitHub links are manual references; there is no OAuth, issue creation, or synchronization. The app has no monitoring/alerting integration and supports a single workspace.
 - The README links to a local demo walkthrough; no hosted live demo is configured.

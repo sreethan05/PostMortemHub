@@ -97,11 +97,17 @@ export function IncidentModal({ token, services, onClose, onCreated }) {
           <label className="pm-field">
             Service
             <select name="service" value={form.service} onChange={update}>
-              {[...new Set([...services, 'API Gateway', 'Billing Engine', 'Job Scheduler', 'Other'])].map(
-                (item) => (
-                  <option key={item}>{item}</option>
-                )
-              )}
+              {[
+                ...new Set([
+                  ...services,
+                  'API Gateway',
+                  'Billing Engine',
+                  'Job Scheduler',
+                  'Other',
+                ]),
+              ].map((item) => (
+                <option key={item}>{item}</option>
+              ))}
             </select>
           </label>
           <label className="pm-field">
@@ -179,8 +185,10 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
       });
       setDetail(data.incident);
       await onChanged();
+      return true;
     } catch (requestError) {
       setError(requestError.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -197,9 +205,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
   };
 
   const setStatus = (next) =>
-    next === 'Resolved'
-      ? patch({ status: next, rootCause: cause, fix })
-      : patch({ status: next });
+    next === 'Resolved' ? patch({ status: next, rootCause: cause, fix }) : patch({ status: next });
 
   return (
     <div
@@ -214,12 +220,25 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
             </span>
             <h2>{detail.title}</h2>
           </div>
-          <button type="button" className="pm-icon-btn" onClick={onClose} aria-label="Close details">
+          <button
+            type="button"
+            className="pm-icon-btn"
+            onClick={onClose}
+            aria-label="Close details"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+            marginBottom: 14,
+          }}
+        >
           <span className={`pm-pill-badge ${slug(detail.severity)}`}>
             <i />
             {detail.severity}
@@ -231,7 +250,14 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
           <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>{detail.service}</span>
         </div>
 
-        <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--ink-secondary)', margin: '0 0 12px' }}>
+        <p
+          style={{
+            fontSize: 13.5,
+            lineHeight: 1.6,
+            color: 'var(--ink-secondary)',
+            margin: '0 0 12px',
+          }}
+        >
           {detail.description}
         </p>
 
@@ -282,13 +308,25 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
               <h3>Source report details</h3>
               <span>Summary &middot; see original for full report</span>
             </div>
-            <div style={{ display: 'grid', gap: 12, fontSize: 13, color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+            <div
+              style={{
+                display: 'grid',
+                gap: 12,
+                fontSize: 13,
+                color: 'var(--ink-secondary)',
+                lineHeight: 1.55,
+              }}
+            >
               <div>
-                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>Customer impact</strong>
+                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>
+                  Customer impact
+                </strong>
                 <span>{detail.impact || detail.description}</span>
               </div>
               <div>
-                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>Root cause</strong>
+                <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 3 }}>
+                  Root cause
+                </strong>
                 <span>{detail.rootCause}</span>
               </div>
               {detail.contributingFactors && (
@@ -461,8 +499,7 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                 className="pm-btn pm-btn-primary"
                 disabled={!note.trim() || busy}
                 onClick={async () => {
-                  await patch({ note });
-                  setNote('');
+                  if (await patch({ note })) setNote('');
                 }}
               >
                 Add update
@@ -487,11 +524,15 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
                 </span>
                 {row.reasons?.length > 0 && (
                   <ul className="pm-similar-reasons" aria-label="Why this incident matched">
-                    {row.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                    {row.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
                   </ul>
                 )}
                 {row.incident.fix && (
-                  <p><b>Recorded fix:</b> {row.incident.fix}</p>
+                  <p>
+                    <b>Recorded fix:</b> {row.incident.fix}
+                  </p>
                 )}
                 {row.incident.sourceUrl && (
                   <a href={row.incident.sourceUrl} target="_blank" rel="noreferrer">
@@ -509,7 +550,15 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', paddingTop: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+            paddingTop: 14,
+          }}
+        >
           {detail.status === 'Resolved' && (
             <button
               type="button"
@@ -537,7 +586,10 @@ export function DetailDrawer({ item, token, admin, onClose, onChanged, onDeleted
 
 export function downloadReport(item) {
   const timeline = (item.timeline || [])
-    .map((event) => `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`)
+    .map(
+      (event) =>
+        `- ${new Date(event.createdAt).toLocaleString()} — ${event.actor}: ${event.message}`,
+    )
     .join('\n');
   const report = `# Postmortem: ${item.title}\n\n- Service: ${item.service}\n- Severity: ${item.severity}\n- Reported by: ${item.reportedBy}\n- Opened: ${new Date(item.openedAt).toLocaleString()}\n- Resolved: ${item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : '—'}\n${item.codeLinkUrl ? `- GitHub issue or pull request: ${item.codeLinkUrl}\n` : ''}\n## Summary\n${item.description}\n\n${item.impact ? `## Impact\n${item.impact}\n\n` : ''}${item.rootCause ? `## Root cause\n${item.rootCause}\n\n` : ''}${item.contributingFactors ? `## Contributing factors\n${item.contributingFactors}\n\n` : ''}## Fix and remediation\n${item.fix || 'Not recorded'}\n\n## Investigation timeline\n${timeline}\n${item.sourceUrl ? `\n## Original source\n${item.sourceLabel}: ${item.sourceUrl}\n` : ''}`;
   const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }));

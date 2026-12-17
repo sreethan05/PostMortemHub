@@ -33,7 +33,7 @@ router.get('/', async (req, res) => {
   const limit = Math.min(50, Math.max(1, requestedLimit));
   const [items, total] = await Promise.all([
     Incident.find(filter)
-      .sort({ openedAt: -1 })
+      .sort(query ? { score: { $meta: 'textScore' }, openedAt: -1 } : { openedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
@@ -41,6 +41,11 @@ router.get('/', async (req, res) => {
   ]);
 
   res.json({ items, total, page, pages: Math.ceil(total / limit) });
+});
+
+router.get('/facets', async (_req, res) => {
+  const services = await Incident.distinct('service');
+  res.json({ services: services.filter((service) => typeof service === 'string').sort() });
 });
 
 router.get('/metrics', async (_req, res) => {
@@ -68,7 +73,8 @@ router.get('/metrics', async (_req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  if (!isJsonObject(req.body)) return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  if (!isJsonObject(req.body))
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
 
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
@@ -76,7 +82,8 @@ router.post('/', async (req, res) => {
   const severity = req.body.severity || 'Medium';
   const codeLinkUrl = typeof req.body.codeLinkUrl === 'string' ? req.body.codeLinkUrl.trim() : '';
 
-  if (title.length < 5) return res.status(400).json({ error: 'Title must be at least 5 characters.' });
+  if (title.length < 5)
+    return res.status(400).json({ error: 'Title must be at least 5 characters.' });
   if (description.length < 15) {
     return res.status(400).json({ error: 'Description must be at least 15 characters.' });
   }
@@ -88,7 +95,9 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'GitHub issue or pull request URL must be text.' });
   }
   if (codeLinkUrl && !isGitHubCodeLink(codeLinkUrl)) {
-    return res.status(400).json({ error: 'Use a valid https://github.com owner/repo issue or pull request URL.' });
+    return res
+      .status(400)
+      .json({ error: 'Use a valid https://github.com owner/repo issue or pull request URL.' });
   }
 
   const timeline = [{ kind: 'created', message: 'Incident reported', actor: req.user.name }];
@@ -125,7 +134,8 @@ router.get('/:id', async (req, res) => {
 });
 
 router.patch('/:id', async (req, res) => {
-  if (!isJsonObject(req.body)) return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  if (!isJsonObject(req.body))
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
 
   const incident = await Incident.findById(req.params.id);
   if (!incident) return res.status(404).json({ error: 'Incident not found.' });
@@ -145,7 +155,9 @@ router.patch('/:id', async (req, res) => {
     return res.status(400).json({ error: 'Investigation update must be text.' });
   }
   if (typeof note === 'string' && note.length > 1200) {
-    return res.status(400).json({ error: 'Investigation update must be 1,200 characters or fewer.' });
+    return res
+      .status(400)
+      .json({ error: 'Investigation update must be 1,200 characters or fewer.' });
   }
   for (const [field, label] of [
     [rootCause, 'Root cause'],
@@ -164,8 +176,9 @@ router.patch('/:id', async (req, res) => {
 
   const nextCause = typeof rootCause === 'string' ? rootCause : incident.rootCause;
   const nextFix = typeof fix === 'string' ? fix : incident.fix;
-  if (status === 'Resolved' && (!nextCause.trim() || !nextFix.trim())) {
-    return res.status(400).json({ error: 'Add the root cause and fix before resolving.' });
+  const nextStatus = status || incident.status;
+  if (nextStatus === 'Resolved' && (!nextCause.trim() || !nextFix.trim())) {
+    return res.status(400).json({ error: 'A resolved incident needs a root cause and fix.' });
   }
 
   if (req.body.codeLinkUrl !== undefined) {
@@ -174,13 +187,17 @@ router.patch('/:id', async (req, res) => {
     }
     const nextCodeLink = req.body.codeLinkUrl.trim();
     if (nextCodeLink && !isGitHubCodeLink(nextCodeLink)) {
-      return res.status(400).json({ error: 'Use a valid https://github.com owner/repo issue or pull request URL.' });
+      return res
+        .status(400)
+        .json({ error: 'Use a valid https://github.com owner/repo issue or pull request URL.' });
     }
     if (nextCodeLink !== incident.codeLinkUrl) {
       incident.codeLinkUrl = nextCodeLink;
       incident.timeline.push({
         kind: 'linked',
-        message: nextCodeLink ? 'Linked GitHub issue or pull request' : 'Removed GitHub issue or pull request link',
+        message: nextCodeLink
+          ? 'Linked GitHub issue or pull request'
+          : 'Removed GitHub issue or pull request link',
         actor,
       });
     }
@@ -198,7 +215,11 @@ router.patch('/:id', async (req, res) => {
   }
   if (assignee !== undefined) {
     incident.assignee = String(assignee).trim() || 'Unassigned';
-    incident.timeline.push({ kind: 'assigned', message: `Assigned to ${incident.assignee}`, actor });
+    incident.timeline.push({
+      kind: 'assigned',
+      message: `Assigned to ${incident.assignee}`,
+      actor,
+    });
   }
   if (rootCause !== undefined) incident.rootCause = String(rootCause).trim();
   if (fix !== undefined) incident.fix = String(fix).trim();

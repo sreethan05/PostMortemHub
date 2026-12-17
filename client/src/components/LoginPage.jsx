@@ -3,7 +3,7 @@ import { LoaderCircle, Shield } from 'lucide-react';
 import { request } from '../api.js';
 import { PostMortemLogo } from './BrandMark.jsx';
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, notice = '' }) {
   const [email, setEmail] = useState('engineer@postmortem.local');
   const [password, setPassword] = useState('Engineer123!');
   const [error, setError] = useState('');
@@ -42,8 +42,15 @@ export default function LoginPage({ onLogin }) {
 
         <h1>Sign in to your workspace</h1>
         <p className="pm-auth-sub">
-          Track production incidents, coordinate timelines, and review attributed public postmortems.
+          Track production incidents, coordinate timelines, and review attributed public
+          postmortems.
         </p>
+
+        {notice && (
+          <div className="pm-alert" role="status" style={{ marginBottom: 12 }}>
+            <span>{notice}</span>
+          </div>
+        )}
 
         <form className="pm-auth-form" onSubmit={submit}>
           <label className="pm-field">
@@ -103,8 +110,12 @@ export default function LoginPage({ onLogin }) {
               Use Admin
             </button>
           </div>
-          <div>Engineer: <code>engineer@postmortem.local</code> / <code>Engineer123!</code></div>
-          <div>Admin: <code>admin@postmortem.local</code> / <code>Admin123!</code></div>
+          <div>
+            Engineer: <code>engineer@postmortem.local</code> / <code>Engineer123!</code>
+          </div>
+          <div>
+            Admin: <code>admin@postmortem.local</code> / <code>Admin123!</code>
+          </div>
         </div>
       </div>
     </main>

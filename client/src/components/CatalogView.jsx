@@ -1,11 +1,19 @@
 import { useState } from 'react';
-import { ArrowUpRight, Download, ListFilter, Plus } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Download, ListFilter, Plus } from 'lucide-react';
 import { formatElapsed } from '../analytics.js';
 import { downloadReport } from './IncidentModals.jsx';
 
 export default function CatalogView({
   title = 'Incidents',
   incidents,
+  query,
+  onQueryChange,
+  page,
+  pages,
+  total,
+  loading,
+  error,
+  onPageChange,
   recordTypeFilter,
   onFilterRecordType,
   onSelectIncident,
@@ -13,18 +21,13 @@ export default function CatalogView({
   publicOnly = false,
 }) {
   const [showFilters, setShowFilters] = useState(false);
-  const [searchText, setSearchText] = useState('');
 
   const filtered = incidents.filter((item) => {
     if (publicOnly && item.recordType !== 'public') return false;
-    if (!searchText.trim()) return true;
-    const term = searchText.toLowerCase();
-    return (
-      item.title.toLowerCase().includes(term) ||
-      item.service.toLowerCase().includes(term) ||
-      item.description.toLowerCase().includes(term)
-    );
+    return !recordTypeFilter || item.recordType === recordTypeFilter;
   });
+  const rangeStart = total === 0 ? 0 : (page - 1) * 10 + 1;
+  const rangeEnd = Math.min(page * 10, total);
 
   return (
     <div className="pm-container">
@@ -34,7 +37,11 @@ export default function CatalogView({
         </div>
         <div className="pm-page-head-actions">
           {!publicOnly && (
-            <button type="button" className="pm-btn pm-btn-primary pm-btn-sm" onClick={onOpenReport}>
+            <button
+              type="button"
+              className="pm-btn pm-btn-primary pm-btn-sm"
+              onClick={onOpenReport}
+            >
               <Plus size={15} /> Report incident
             </button>
           )}
@@ -83,14 +90,27 @@ export default function CatalogView({
             type="search"
             className="pm-auth-input"
             style={{ width: 260, height: 36, fontSize: 13 }}
-            placeholder="Filter by title or service…"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="Search all incidents…"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            aria-label="Search all incidents"
           />
         </div>
       )}
 
-      {filtered.length ? (
+      {error && (
+        <div className="pm-alert pm-alert-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="pm-table-card">
+          <div className="pm-empty">
+            <strong>Loading incidents…</strong>
+          </div>
+        </div>
+      ) : filtered.length ? (
         <div className="pm-catalog-grid">
           {filtered.map((item) => {
             const elapsed = formatElapsed(item.openedAt, item.resolvedAt);
@@ -153,7 +173,11 @@ export default function CatalogView({
                   </div>
                   <div className="pm-spec-row">
                     <span>{isPublic ? 'Source' : 'Assignee'}</span>
-                    <strong>{isPublic ? item.sourceLabel || 'Public postmortem' : item.assignee || 'Unassigned'}</strong>
+                    <strong>
+                      {isPublic
+                        ? item.sourceLabel || 'Public postmortem'
+                        : item.assignee || 'Unassigned'}
+                    </strong>
                   </div>
                 </div>
               </article>
@@ -173,6 +197,39 @@ export default function CatalogView({
           </div>
         </div>
       )}
+
+      <div className="pm-table-foot pm-catalog-foot">
+        <span>
+          Showing{' '}
+          <strong>
+            {rangeStart}&ndash;{rangeEnd}
+          </strong>{' '}
+          of <strong>{total}</strong>
+        </span>
+        <div className="pm-pagination">
+          <button
+            type="button"
+            className="pm-icon-btn"
+            disabled={page <= 1 || loading}
+            onClick={() => onPageChange(page - 1)}
+            aria-label="Previous page"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="pm-icon-btn"
+            disabled={page >= pages || loading}
+            onClick={() => onPageChange(page + 1)}
+            aria-label="Next page"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

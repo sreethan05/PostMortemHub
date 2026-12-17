@@ -113,7 +113,7 @@ npm run build --workspace client
 npm audit --omit=dev
 ```
 
-The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, and similarity evidence (including generic-word and same-service false positives). The assessment walkthrough also covers search through root cause/fix, GitHub link validation, repeat-cause metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
+The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, search relevance, CORS, and the resolved-incident invariant. The assessment walkthrough also covers search through root cause/fix, GitHub link validation, repeat-cause metrics, public-record exclusion, resolution/reopen behavior, and postmortem export.
 
 ## Code0 development experience
 
@@ -126,6 +126,11 @@ The assessment requires Code0 usage. See [`CODE0_WORKLOG.md`](CODE0_WORKLOG.md) 
 - There is no automatic monitoring, alerting, or Slack/email integration.
 - The data model supports a single workspace.
 - The import command currently accepts JSON; map CSV exports to the JSON fields first.
+- Similarity suggestions and dashboard repeat-cause metrics currently read matching incident records into Node.js memory; this is suitable for the assessment dataset, while larger deployments should use database aggregation and bounded queries.
+
+## Security configuration
+
+The API accepts browser requests from `CLIENT_ORIGIN` (default `http://localhost:5173`). Use `CLIENT_ORIGINS` with comma-separated origins when the frontend has multiple deployments. Login attempts are limited to 10 per 15-minute window per client IP; successful logins do not count toward the limit. The app uses eight-hour bearer tokens and clears the local session when the API reports an expired or invalid token.
 
 ## Assessment demo
 

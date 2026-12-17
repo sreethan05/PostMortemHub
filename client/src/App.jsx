@@ -26,6 +26,7 @@ export default function App() {
   const [theme, setTheme] = useState(getSavedTheme);
 
   const [incidents, setIncidents] = useState([]);
+  const [services, setServices] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -45,6 +46,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [promptText, setPromptText] = useState('');
   const [asked, setAsked] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
 
   const searchInputRef = useRef(null);
 
@@ -62,6 +64,17 @@ export default function App() {
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
   }, [theme]);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setSession(null);
+      setSelected(null);
+      setError('');
+      setLoginNotice('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('pmh:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('pmh:session-expired', handleSessionExpired);
+  }, []);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -96,6 +109,25 @@ export default function App() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!session) {
+      setServices([]);
+      return undefined;
+    }
+
+    let active = true;
+    request('/incidents/facets', { token: session.token })
+      .then((result) => {
+        if (active) setServices(result.services || []);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [session]);
+
   const notify = (message) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2800);
@@ -103,6 +135,7 @@ export default function App() {
 
   const signIn = (result) => {
     localStorage.setItem('pmh-session', JSON.stringify(result));
+    setLoginNotice('');
     setSession(result);
     setView('dashboard');
   };
@@ -169,11 +202,6 @@ export default function App() {
     window.setTimeout(() => searchInputRef.current?.focus(), 60);
   };
 
-  const services = useMemo(
-    () => [...new Set(incidents.map((item) => item.service))].sort(),
-    [incidents]
-  );
-
   const activeNotice = useMemo(() => {
     if (noticeDismissed || !(metrics.critical > 0)) return null;
     return {
@@ -189,7 +217,7 @@ export default function App() {
   }, [metrics.critical, noticeDismissed]);
 
   if (!session) {
-    return <LoginPage onLogin={signIn} />;
+    return <LoginPage onLogin={signIn} notice={loginNotice} />;
   }
 
   return (
@@ -276,6 +304,17 @@ export default function App() {
               <CatalogView
                 title="Incidents"
                 incidents={incidents}
+                query={query}
+                onQueryChange={(value) => {
+                  setQuery(value);
+                  setPage(1);
+                }}
+                page={page}
+                pages={pages}
+                total={total}
+                loading={loading}
+                error={error}
+                onPageChange={setPage}
                 recordTypeFilter={recordType}
                 onFilterRecordType={(val) => {
                   setRecordType(val);
@@ -290,6 +329,17 @@ export default function App() {
               <CatalogView
                 title="Public reports"
                 incidents={incidents}
+                query={query}
+                onQueryChange={(value) => {
+                  setQuery(value);
+                  setPage(1);
+                }}
+                page={page}
+                pages={pages}
+                total={total}
+                loading={loading}
+                error={error}
+                onPageChange={setPage}
                 recordTypeFilter="public"
                 onFilterRecordType={setRecordType}
                 onSelectIncident={setSelected}

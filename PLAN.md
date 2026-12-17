@@ -63,3 +63,24 @@ Code0 usage notes must document only real extension interactions and independent
 - Public examples are paraphrases with primary-source links, never presented as full copies of the original reports.
 - Audit each source for impact, root cause confidence, contributing factors, recovery milestones, and corrective actions before changing seeded records.
 - Keep source-reported uncertainty explicit; do not turn a hypothesis into a confirmed cause or invent timeline timestamps.
+
+## Current Remediation Pass
+1. Keep the root cause and fix required for incidents that remain resolved; cover the PATCH route with a regression test before accepting the route change.
+2. Apply the same resolved-record rule to the JSON importer and preserve failed investigation notes in the UI.
+3. Add server-backed incident catalogue pagination and search relevance; load service filter options independently of the current page.
+4. Add Supertest route coverage for login, authorization, and resolution validation.
+5. Sign out clients on expired sessions, distinguish database failures from invalid tokens, constrain CORS, and rate-limit login attempts.
+6. Format compressed entry/auth/API modules, document in-memory analytics/similarity limits, and update this handoff only with observed checks.
+
+Verification for this pass: focused server tests, the full `npm test` suite, `npm run build --workspace client`, and `npm audit --omit=dev`.
+
+## Remediation status — 2026-12-17
+
+- Fixed the resolved-incident PATCH guard and added a Supertest regression case.
+- The JSON importer now validates resolution data and trims cause/fix fields before connecting to MongoDB.
+- Investigation notes remain in the editor when the save request fails.
+- The incident catalogue now uses API-backed search, relevance ranking, pagination, and a separate service-facets endpoint.
+- Expired tokens clear the browser session; database lookup failures reach the normal server error handler.
+- Login attempts are rate-limited; CORS accepts only configured frontend origins.
+- Added API-route and importer tests, formatted the touched application modules, and documented process-memory scaling limits.
+- Full test/build/audit checks and live pagination, facet, resolution, and cleanup workflows passed; exact output is in `HANDOFF.md`.

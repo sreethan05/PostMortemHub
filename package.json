@@ -2,7 +2,19 @@
   "name": "postmortem-hub",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["server", "client"],
-  "scripts": {"dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"", "dev:server": "npm --workspace server run dev", "dev:client": "npm --workspace client run dev", "test": "npm --workspace server test && npm --workspace client test"},
-  "devDependencies": {"concurrently": "^9.1.2"}
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --workspace server run dev",
+    "dev:client": "npm --workspace client run dev",
+    "test": "npm --workspace server test && npm --workspace client test",
+    "format": "prettier --write client/src/App.jsx client/src/api.js client/src/components/CatalogView.jsx client/src/components/IncidentModals.jsx client/src/components/LoginPage.jsx client/test/api.test.js server/src/index.js server/src/middleware/auth.js server/src/routes/auth.js server/src/routes/incidents.js server/src/scripts/importIncidents.js server/src/services/importValidation.js server/test/incidents.api.test.js server/test/importValidation.test.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.10.3"
+  }
 }
