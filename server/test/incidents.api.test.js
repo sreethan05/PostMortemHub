@@ -213,8 +213,10 @@ test('incident search sorts by text relevance before recency', async () => {
 });
 
 test('CORS exposes the API only to configured local client origins', async () => {
-  const allowed = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
-  const denied = await request(app).get('/api/health').set('Origin', 'https://untrusted.example');
+  const allowed = await request(app).get('/api/health/live').set('Origin', 'http://localhost:5173');
+  const denied = await request(app)
+    .get('/api/health/live')
+    .set('Origin', 'https://untrusted.example');
 
   assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:5173');
   assert.equal(denied.headers['access-control-allow-origin'], undefined);

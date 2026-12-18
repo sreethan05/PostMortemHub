@@ -2,6 +2,8 @@
 
 PostMortem Hub is a blameless incident-learning workspace. Search incident history, coordinate investigations, record causes and fixes, and compare team issues with attributed public postmortems.
 
+[![CI](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml) [![CodeQL](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml)
+
 ## Features
 
 - Engineer and admin sign-in with role-based access.
@@ -19,6 +21,8 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 - Public postmortems are attributed and read-only; workspace incidents remain separate and editable.
 - Workspace dashboard metrics exclude public examples and report repeated causes only when resolved workspace incidents share a service and normalized cause text.
 - Export resolved workspace incidents as Markdown postmortems.
+- Separate liveness and MongoDB readiness probes, request IDs, structured logs, graceful shutdown, and optional Prometheus metrics.
+- Reproducible non-root Docker image, health-checked Compose services, a provisioned Grafana dashboard, and Prometheus alert rules.
 
 ## Stack and architecture
 
@@ -30,7 +34,12 @@ server/src/models/      Mongoose schemas and indexes
 server/src/routes/      Authentication, incident, and corrective-action endpoints
 server/src/middleware/  Authentication and error handling
 server/src/services/    Similarity evidence, GitHub-link validation, and analytics
-server/src/scripts/     Public case seeding, text-index migration, and local workspace JSON import
+server/src/observability/  Prometheus HTTP, process, and database metrics
+server/src/scripts/       Public case seeding, safe admin bootstrap, migrations, and JSON import
+prometheus/               Scrape configuration and availability/latency alert rules
+grafana/                  Provisioned Prometheus datasource and operations dashboard
+.github/workflows/        Test/build/container CI and scheduled CodeQL analysis
+render.yaml               Optional Render deployment blueprint (MongoDB Atlas URI required)
 ```
 
 ## How this complements GitHub
@@ -51,20 +60,22 @@ Dashboard metrics use workspace records only:
 
 ## Requirements
 
-- Node.js 20 or newer and npm.
+- Node.js 22 or newer and npm.
 - MongoDB locally or MongoDB Atlas.
 
 ## Setup and run
 
 1. Copy `server/.env.example` to `server/.env`.
-2. Set `MONGODB_URI` and a long random `JWT_SECRET` in `server/.env`.
-3. Start MongoDB. With Docker, run `docker compose up -d mongo`.
-4. From the project root, install dependencies and seed public reference cases plus demo accounts:
+2. Set `MONGODB_URI` and a random secret of at least 32 bytes in `server/.env` (generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`).
+3. Start MongoDB locally or use the complete Docker Compose stack below.
+4. From the project root, install the locked dependencies and seed public reference cases plus local demo accounts:
 
    ```bash
-   npm install
+   npm ci
    npm run seed --workspace server
    ```
+
+If you run MongoDB from the Compose stack but run the app with `npm run dev`, set `server/.env` to the Compose application-user URI with `mongo:27017` replaced by `127.0.0.1:27017` and `authSource=postmortem_hub` retained. For example: `mongodb://postmortem_app:<your-app-password>@127.0.0.1:27017/postmortem_hub?authSource=postmortem_hub`. Use the full Compose stack below to avoid manually coordinating the local services.
 
 For an existing database that still has the previous text index, migrate it before starting the API:
 
@@ -80,16 +91,38 @@ This replaces only the known previous incident text index; incident documents ar
    npm run dev
    ```
 
-Open <http://localhost:5173>. The API health endpoint is <http://localhost:4000/api/health>.
+Open <http://localhost:5173>. The liveness and readiness endpoints are <http://localhost:4000/api/health/live> and <http://localhost:4000/api/health/ready>.
+
+### Run the complete container stack
+
+The Compose stack builds the React/API image, runs MongoDB on a persistent volume, and starts a local Prometheus/Grafana dashboard. The database, app, and observability ports bind to loopback only.
+
+1. Copy `.env.compose.example` to `.env` and replace both MongoDB passwords, `JWT_SECRET`, and the Grafana password. Generate a separate URL-safe hex value for each MongoDB password and the JWT secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`; choose a separate long Grafana password. The MongoDB URI already uses `MONGO_APP_PASSWORD`, so keep those values in sync if you change the app username.
+2. Start the stack and wait for the app health check:
+
+   ```bash
+   docker compose up --build -d
+   docker compose ps
+   ```
+
+3. Seed the cited public examples and local demo accounts, then open <http://localhost:8080>:
+
+   ```bash
+   docker compose exec app node src/scripts/seed.js
+   ```
+
+Prometheus is available at <http://localhost:9090>; Grafana is at <http://localhost:3000> (user `admin`, password from `.env`). The **PostMortem Hub Operations** dashboard is provisioned automatically. Local metrics are enabled for Prometheus; the cloud blueprint disables the metrics endpoint by default.
+
+To stop the stack while retaining its data, run `docker compose down`. To remove MongoDB and observability data volumes, use `docker compose down -v` only when you intentionally want to erase the local demo database and metrics history.
 
 ## Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
+| Role     | Email                       | Password       |
+| -------- | --------------------------- | -------------- |
 | Engineer | `engineer@postmortem.local` | `Engineer123!` |
-| Admin | `admin@postmortem.local` | `Admin123!` |
+| Admin    | `admin@postmortem.local`    | `Admin123!`    |
 
-These accounts are for local assessment use only. Do not use them in a deployed environment.
+These accounts are created only by local development seeding. Production seeding never creates fixed demo credentials. Create the first deployed admin with the one-time bootstrap command in [`docs/operations.md`](docs/operations.md).
 
 ## Public postmortem examples
 
@@ -116,10 +149,10 @@ The path is resolved from the `server/` directory. Imported records are marked a
 ```bash
 npm test
 npm run build --workspace client
-npm audit --omit=dev
+npm audit
 ```
 
-The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, incident search relevance, action board filters/pagination/auth, CORS, the resolved-incident invariant, and bounded draft-history lookup. React interaction tests verify that draft history shows prior causes/fixes without creating a report, remains usable when lookup fails, and that the Follow-ups board loads, searches, filters, and opens the complete parent incident. Client tests also cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics and board, public-record exclusion, resolution/reopen behavior, and postmortem export.
+The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, incident search relevance, action board filters/pagination/auth, CORS, the resolved-incident invariant, bounded draft-history lookup, liveness/readiness, metrics, and retryable database errors. CI also runs an isolated real-MongoDB workflow covering login, persistence, resolution validation, and text search. Seed-policy tests ensure fixed demo credentials are never created in production. React interaction tests verify that draft history shows prior causes/fixes without creating a report, remains usable when lookup fails, and that the Follow-ups board loads, searches, filters, and opens the complete parent incident. Client tests also cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics and board, public-record exclusion, resolution/reopen behavior, and postmortem export.
 
 ## Code0 development experience
 
@@ -129,14 +162,23 @@ The assessment requires Code0 usage. See [`CODE0_WORKLOG.md`](CODE0_WORKLOG.md) 
 
 - Similar-incident suggestions use transparent keyword overlap, not semantic meaning; repeated-root-cause analytics require matching normalized cause text.
 - GitHub references are manual links; there is no OAuth, issue creation, or status synchronization.
-- There is no automatic monitoring, alerting, or Slack/email integration.
+- Local Compose provides Prometheus metrics, a Grafana dashboard, and firing alert rules; no external alert receiver or managed cloud monitoring is configured.
 - The data model supports a single workspace.
+- Login rate limiting uses per-process memory; a multi-replica production deployment should use a shared rate-limit store or gateway policy.
 - The import command currently accepts JSON; map CSV exports to the JSON fields first.
 - Similarity suggestions read up to the 500 most recently resolved incidents into Node.js memory. Dashboard repeat-cause analytics read all matching workspace incidents into memory. These limits fit the assessment dataset; larger deployments should move scoring and aggregation into MongoDB or a search service.
 
+## Reliability and deployment
+
+The repository includes a Render Blueprint for a single-instance assessment deployment backed by MongoDB Atlas. It generates the JWT secret, requests the Atlas URI as a secret, checks database readiness before routing requests, and disables the public metrics endpoint. To deploy it, create an Atlas database user and network rule, then create a Render Blueprint from `render.yaml`; follow [`docs/operations.md`](docs/operations.md) for IP allowlisting, admin bootstrap, backups, rollback, and scale-out notes. The Blueprint is prepared but no hosted service or database has been provisioned for this repository.
+
+The Render free tier is for an interview demo; it can sleep and is not a high-availability production target. For production, choose always-on application capacity, a managed MongoDB replica set with backups, restricted network access, and an external alert receiver. The app is stateless between requests and uses MongoDB-backed pagination; process-local login rate limiting and in-memory analytics/similarity are documented scale limits.
+
 ## Security configuration
 
-The API accepts browser requests from `CLIENT_ORIGIN` (default `http://localhost:5173`). Use `CLIENT_ORIGINS` with comma-separated origins when the frontend has multiple deployments. Login attempts are limited to 10 per 15-minute window per client IP; successful logins do not count toward the limit. The app uses eight-hour bearer tokens and clears the local session when the API reports an expired or invalid token.
+The API accepts browser requests from `CLIENT_ORIGIN` (default `http://localhost:5173`). Use `CLIENT_ORIGINS` with comma-separated origins when the frontend has multiple deployments. Login attempts are limited to 10 per 15-minute window per client IP; successful logins do not count toward the limit. When deployed behind one trusted proxy, set `TRUST_PROXY_HOPS=1` so the limit uses the visitor IP. The app uses eight-hour bearer tokens, requires a 32-byte JWT secret, and clears the local session when the API reports an expired or invalid token. Never commit `.env` files or production data.
+
+The automatic security checks are CI, full `npm audit`, CodeQL analysis, and weekly Dependabot updates. See [`docs/operations.md`](docs/operations.md) for operational procedures and the limits that still require a managed cloud service.
 
 ## Assessment demo
 

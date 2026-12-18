@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: postmortem-hub
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/ready
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: METRICS_ENABLED
+        value: 'false'
+      - key: MONGO_MAX_POOL_SIZE
+        value: '10'

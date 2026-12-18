@@ -4,9 +4,25 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27018/postmortem_hub_ci
+      RUN_MONGO_INTEGRATION: 'true'
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -14,6 +30,94 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - name: Check infrastructure formatting and syntax
+        run: >-
+          npx prettier --check .github/workflows/ci.yml .github/workflows/codeql.yml
+          .github/dependabot.yml compose.yaml grafana/dashboards/postmortem-hub.json
+          grafana/provisioning/dashboards/dashboards.yml
+          grafana/provisioning/datasources/prometheus.yml prometheus/alerts.yml
+          prometheus/prometheus.yml render.yaml
+      - name: Check application and documentation formatting
+        run: |
+          npx prettier --check \
+            README.md PLAN.md HANDOFF.md docs/operations.md \
+            package.json server/package.json \
+            server/src/index.js server/src/middleware/errors.js \
+            server/src/observability/metrics.js server/src/observability/redact.js \
+            server/src/scripts/createAdmin.js server/src/scripts/seed.js \
+            server/src/scripts/seedPolicy.js server/src/services/retryWithBackoff.js \
+            server/test/errors.test.js server/test/health.api.test.js \
+            server/test/incidents.api.test.js server/test/mongo.integration.test.js \
+            server/test/redact.test.js server/test/retryWithBackoff.test.js \
+            server/test/seedPolicy.test.js
       - run: npm run build --workspace client
-      - run: npm audit --omit=dev
+      - run: npm test
+      - run: npm audit
+      - name: Validate Compose configuration
+        run: |
+          cp .env.compose.example .env
+          docker compose config --quiet
+      - name: Build production container
+        run: docker build --pull --tag postmortem-hub:ci .
+      - name: Smoke-test the production container and graceful shutdown
+        run: |
+          container_id=$(docker run --detach --network host --name postmortem-hub-ci \
+            --env NODE_ENV=production \
+            --env PORT=4000 \
+            --env MONGODB_URI=mongodb://127.0.0.1:27018/postmortem_container_ci \
+            --env JWT_SECRET=ci-only-not-for-production-0123456789abcdef \
+            --env METRICS_ENABLED=false \
+            --env MONGO_MAX_POOL_SIZE=5 \
+            postmortem-hub:ci)
+          trap 'docker stop --time 15 "$container_id" >/dev/null 2>&1 || true; docker rm "$container_id" >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4000/api/health/ready >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:4000/api/health/ready
+          curl --fail --silent http://127.0.0.1:4000/ >/dev/null
+          if curl --fail --silent http://127.0.0.1:4000/metrics >/dev/null; then
+            echo 'Metrics must remain disabled in the production image by default.'
+            exit 1
+          fi
+          docker stop --time 15 "$container_id" >/dev/null
+          docker logs "$container_id" | grep -F '"event":"shutdown_complete"'
+          docker rm "$container_id" >/dev/null
+          trap - EXIT
+      - name: Start and verify the full Compose stack
+        run: |
+          mongo_root_password=$(openssl rand -hex 32)
+          mongo_app_password=$(openssl rand -hex 32)
+          jwt_secret=$(openssl rand -hex 32)
+          grafana_password=$(openssl rand -hex 24)
+          {
+            printf 'MONGO_ROOT_USERNAME=ci_root\n'
+            printf 'MONGO_ROOT_PASSWORD=%s\n' "$mongo_root_password"
+            printf 'MONGO_APP_USERNAME=ci_app\n'
+            printf 'MONGO_APP_PASSWORD=%s\n' "$mongo_app_password"
+            printf 'MONGODB_URI=mongodb://ci_app:%s@mongo:27017/postmortem_hub?authSource=postmortem_hub\n' "$mongo_app_password"
+            printf 'JWT_SECRET=%s\n' "$jwt_secret"
+            printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$grafana_password"
+          } > .env
+          unset mongo_root_password mongo_app_password jwt_secret grafana_password
+          docker compose up --detach
+          trap 'docker compose down --volumes' EXIT
+          curl --fail --silent --show-error --retry 45 --retry-delay 2 --retry-connrefused \
+            http://127.0.0.1:8080/api/health/ready
+          curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent http://127.0.0.1:8080/metrics | grep -F postmortem_http_requests_total
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused \
+            http://127.0.0.1:9090/api/v1/targets | grep -F '"health":"up"'
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused \
+            http://127.0.0.1:3000/api/health
+          docker compose down --volumes
+          trap - EXIT
+      - name: Validate Prometheus scrape and alert configuration
+        run: >-
+          docker run --rm --entrypoint=/bin/promtool
+          -v "$PWD/prometheus:/etc/prometheus:ro"
+          prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+      - name: Validate Grafana dashboard JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('grafana/dashboards/postmortem-hub.json', 'utf8'))"

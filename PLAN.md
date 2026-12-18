@@ -41,7 +41,7 @@ Single lead implementation; no concurrent file edits. Backend lives in `server/`
 
 ## Deployment target
 
-Local Docker Compose for reproducible review; hosted deployment can be added after MVP verification.
+Local Docker Compose runs the API, React build, MongoDB, Prometheus, and Grafana with loopback-only ports and persistent named volumes. A Render Blueprint is included as an optional interview demo path backed by an externally managed Atlas database; it is configuration only until the repository owner supplies cloud accounts and database access.
 
 ## Constraints
 
@@ -69,6 +69,14 @@ Code0 usage notes must document only real extension interactions and independent
 - README setup and the five-minute local demo walkthrough are complete; no hosted demo is configured.
 - Code0 activities and independent verification are recorded in `CODE0_WORKLOG.md`.
 - Live API, browser, build, dependency audit, and working-tree checks have been run; see `HANDOFF.md` for the observed results.
+
+## Reliability and DevOps hardening
+
+- Add independent liveness/readiness probes, bounded MongoDB startup retries, safe error responses, request IDs, low-cardinality logs/metrics, pool limits, and graceful HTTP/database shutdown.
+- Make local and production seeding safe, document admin bootstrap, and keep credentials and backup archives out of Git.
+- Provide a non-root production container and a local Compose stack with MongoDB auth, loopback-only services, Prometheus/Grafana, and alert rules.
+- Run unit/API/client tests, real MongoDB integration, audits, formatting, container build/smoke, Compose service checks, CodeQL, and dependency update checks through GitHub Actions.
+- Document operational limits honestly: single workspace, per-process login limit, in-memory incident analytics/similarity, no external alert receiver, and no managed production service configured.
 
 ## Public source record verification
 
@@ -178,20 +186,24 @@ Show a short list of matching resolved incidents while an engineer drafts a new 
 ## Next iteration — workspace prevention board
 
 ### Outcome
+
 Give engineers one place to review and manage follow-up work across incidents, rather than opening each postmortem individually.
 
 ### Rules and architecture
+
 - Add an authenticated, workspace-only API that unwinds embedded corrective actions, filters by status/due/search, and paginates in MongoDB.
 - Keep public source records out of the board. Return only the action fields and parent incident ID needed to render rows; fetch the full incident only when the user opens it.
 - Add a dedicated Follow-ups navigation view with open/overdue context, server-backed search, status and overdue filters, and pagination.
 - Refresh the board after action status changes and retain the incident detail drawer as the single edit workflow.
 
 ### File slices (single lead; no concurrent edits)
+
 1. Authenticated paginated action endpoint: `server/src/routes/actions.js`, `server/src/index.js`, `server/test/actions.api.test.js`.
 2. Action board view and navigation wiring: `client/src/components/ActionsView.jsx`, `client/src/components/Sidebar.jsx`, `client/src/App.jsx`, `client/src/styles.css`.
 3. README/demo and measured verification: `README.md`, `docs/demo-walkthrough.md`, `HANDOFF.md`.
 
 ### Verification
+
 - `npm test`
 - `npm run build --workspace client`
 - `npm audit --omit=dev`
@@ -208,20 +220,62 @@ Give engineers one place to review and manage follow-up work across incidents, r
 ## Final assessment hardening — React interaction tests
 
 ### Outcome
+
 Exercise high-value React workflows in a DOM test runner, so verification covers what users see and do as well as API contracts and build output.
 
 ### Test scope
+
 - In the incident-report dialog, enter a draft title/description; assert the resolved-history cause/fix and match evidence appear before submission and that draft lookup does not post an incident.
 - In the Follow-ups view, assert server-backed search/filters, loading records, and opening a parent incident via its detail endpoint.
 - Keep tests deterministic by mocking fetch; keep the existing Node built-in tests and use the same `npm test` CI entry point.
 
 ### File slices (single lead; no concurrent edits)
+
 1. Vitest/JSDOM and Testing Library setup: `client/package.json`, `client/vite.config.js`, `package-lock.json`.
 2. React workflow tests: `client/ui-tests/IncidentModal.test.jsx`, `client/ui-tests/ActionsView.test.jsx`, `client/ui-tests/setup.js`.
 3. Assessment test notes and final handoff: `README.md`, `HANDOFF.md`.
 
 ### Verification
+
 - `npm test`
 - `npm run build --workspace client`
 - `npm audit --omit=dev`
 - Push to default `main` and confirm GitHub Actions completes without runtime deprecation annotations.
+
+## Reliability and DevOps hardening
+
+### Outcome
+
+Make the assessment app reproducible as a container, observable while running, safer to expose through a cloud ingress, and resilient to database restarts. Keep the local npm workflow intact and do not claim an actual hosted deployment without configured cloud credentials.
+
+### Runtime and reliability
+
+- Separate liveness from readiness; readiness reflects MongoDB connectivity and returns `503` until the API can serve data.
+- Listen while MongoDB is temporarily unavailable, retry with bounded exponential backoff, and let readiness prevent traffic during recovery.
+- Drain HTTP requests and close MongoDB cleanly on `SIGTERM`/`SIGINT`; log request IDs, route templates, status and duration without logging query strings or request bodies.
+- Expose low-cardinality Prometheus HTTP/process/database metrics only when explicitly enabled; avoid making a metrics path public in the cloud blueprint.
+- Configure MongoDB pool and server-selection limits explicitly, trust only the configured reverse-proxy hop, map transient database errors to retryable `503`, and enforce a strong production JWT secret.
+- Make local seeding idempotent and safe: production seeds cited public examples only; demo accounts and any legacy demo cleanup remain local-only. Add an explicit admin bootstrap script.
+
+### Delivery and operations
+
+- Build one production Node image with a Vite-built React app, production-only dependencies, non-root execution, a Docker health check, and a small build context.
+- Extend Compose with the app, Mongo health checks/persistence, and an optional local Prometheus stack; bind exposed ports to loopback by default.
+- Add an IaC cloud blueprint with a generated JWT secret, an externally supplied MongoDB URI, readiness-gated releases, and proxy settings. Prepare the deployment path but do not provision a paid service without credentials and user approval.
+- Extend CI with full dependency audit, Docker build/config validation, and static security analysis; add Dependabot configuration for npm, GitHub Actions, and Docker.
+- Document backup/restore, secret rotation, deploy/rollback, scale limits, and the exact manual steps needed to publish a live demo.
+
+### File slices (single lead; no concurrent edits)
+
+1. API startup, probes, metrics, structured logs, graceful shutdown and tests: `server/src/index.js`, `server/src/middleware/errors.js`, `server/test/health.api.test.js`, `server/package.json`.
+2. Safe seed/bootstrap scripts and tests: `server/src/scripts/seed.js`, `server/src/scripts/createAdmin.js`, targeted tests.
+3. Container/runtime topology: `Dockerfile`, `.dockerignore`, `compose.yaml`, `prometheus/`, `render.yaml`.
+4. CI and supply-chain automation: `.github/workflows/ci.yml`, `.github/workflows/codeql.yml`, `.github/dependabot.yml`.
+5. Runbook and verified handoff: `README.md`, `docs/operations.md`, `HANDOFF.md`.
+
+### Verification
+
+- `npm test`, production client build, full `npm audit`, and `git diff --check`.
+- Validate Render Blueprint YAML and Compose config; build the actual Docker image and run container health probes if Docker is available.
+- Exercise health/readiness and database failure behavior in automated API tests.
+- Push to `main`, wait for CI and CodeQL, and report any environment-blocked container/cloud checks explicitly.

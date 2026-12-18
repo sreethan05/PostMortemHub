@@ -106,7 +106,7 @@ Completed the current assessment-strengthening iterations: reporters can review 
 ## Tool notes and limitations
 
 - Code0's earlier non-default-port patch request was blocked; its later resolved-incident route edit was applied and independently verified. The analytics and URL-validation interactions are recorded in `CODE0_WORKLOG.md`; other fixes in this pass were implemented directly and are not claimed as Code0 work.
-- The requested Codex CLI review was attempted, but this account's CLI is configured to `gpt-5.6-sol`, which the ChatGPT account does not support. The code was reviewed manually and checked with the tests, build, and live workflows above.
+- The prescribed Codex CLI review could not run in this machine context because the executable path from `AGENTS.md` is unavailable. A prior CLI attempt was also blocked by its configured `gpt-5.6-sol` model not being supported by the account. The changes were reviewed manually and checked with the tests, build, audit, and live workflows above.
 - Similarity is keyword-based, not semantic. GitHub links are manual references; there is no OAuth, issue creation, or synchronization. The app has no monitoring/alerting integration and supports a single workspace.
 - The README links to a local demo walkthrough; no hosted live demo is configured.
 - A temporary screenshot-capture helper and failed local image were not committed. The environment policy blocked their deletion; they remain local only and are excluded from the submission commit.
@@ -114,3 +114,26 @@ Completed the current assessment-strengthening iterations: reporters can review 
 ## Repository
 
 Public repository: https://github.com/sreethan05/PostMortemHub
+
+## Reliability and DevOps hardening — 2026-12-18
+
+- Added process liveness and MongoDB readiness endpoints, startup retry with capped backoff, bounded pool/connect settings, request IDs and structured logs, redaction of common secrets, low-cardinality Prometheus metrics, graceful shutdown, and retryable 503 responses for transient Mongo failures.
+- Added production `helmet` headers, required a 32-byte JWT secret, kept cloud metrics disabled by default, and retained explicit CORS origins and proxy-hop configuration.
+- Made seeding non-destructive and safe for production demo credentials; added an initial-admin bootstrap command. Documented backup/restore, network restrictions, recovery, and current scale limits.
+- Added non-root multi-stage Docker packaging, MongoDB-authenticated local Compose, loopback-only ports, Prometheus/Grafana provisioning and alert rules, a Render Blueprint, CI integration/Docker/Compose checks, CodeQL, and Dependabot.
+- Added API tests for probes, metrics gating, error behavior, retry logic, log redaction, and seed policy, plus a real MongoDB workflow test in CI.
+
+### Verification observed locally
+
+- `npm test` with `RUN_MONGO_INTEGRATION=true` and a disposable, uniquely named local database: all 52 server tests passed, including the real-Mongo persistence workflow; all 12 client Node tests and 3 React interaction tests passed.
+- `npm run build --workspace client`: passed.
+- `npm audit`: zero vulnerabilities.
+- Prettier check for changed source, docs, and infrastructure files: passed.
+- Live production-mode API smoke on an isolated port/database: liveness, readiness, and React HTML returned 200; `/metrics` and an unknown API path returned 404; request ID header was present; SIGINT completed with `shutdown_complete` and exit code 0. The temporary database was dropped.
+- `git diff --check`: passed; Git reported only expected LF-to-CRLF normalization notices.
+
+### Checks requiring GitHub Actions or cloud credentials
+
+- Docker is not installed in this local environment, so the image build, container shutdown smoke, Compose startup, Prometheus scrape, and Grafana check are configured in CI but not claimed as locally executed. Verify the Actions run after push.
+- No Render/Atlas account was provisioned and no hosted service was deployed. `render.yaml` is a demo deployment blueprint; Atlas credentials, IP allowlisting, admin bootstrap, and any paid always-on service remain owner-configured.
+- Prometheus alert rules have no external notification receiver. The API supports one workspace; rate limiting is process-local; similarity and repeat-cause analytics have documented memory bounds/scale limits.

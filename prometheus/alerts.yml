@@ -1,0 +1,38 @@
+groups:
+  - name: postmortem-hub-availability
+    rules:
+      - alert: PostMortemHubApiUnavailable
+        expr: up{job="postmortem-hub-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostMortem Hub API is not scrapeable
+          description: Prometheus has been unable to scrape the API for at least one minute.
+
+      - alert: PostMortemHubMongoDisconnected
+        expr: postmortem_mongodb_connected == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostMortem Hub cannot reach MongoDB
+          description: The API readiness probe and MongoDB connection metric should be checked.
+
+      - alert: PostMortemHubHighServerErrorRate
+        expr: sum(rate(postmortem_http_requests_total{status_code=~"5.."}[5m])) / clamp_min(sum(rate(postmortem_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: PostMortem Hub server error rate is above 5%
+          description: More than 5% of API responses have been server errors for five minutes.
+
+      - alert: PostMortemHubSlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(postmortem_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: PostMortem Hub p95 request time is above one second
+          description: Investigate slow routes, database queries, or resource saturation.

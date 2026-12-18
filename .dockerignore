@@ -1,0 +1,15 @@
+.git
+.github
+.code0
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+client/dist
+coverage
+**/coverage
+docs
+*.log
+client/public/capture.html
