@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Incident from '../models/Incident.js';
-import { shouldSeedDemoUsers } from './seedPolicy.js';
+import { getDemoUsers, shouldSeedDemoUsers } from './seedPolicy.js';
 
 dotenv.config();
 if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI in server/.env first.');
@@ -287,10 +287,7 @@ const publicCases = [
 await mongoose.connect(process.env.MONGODB_URI);
 try {
   if (shouldSeedDemoUsers()) {
-    for (const [email, name, role, password] of [
-      ['engineer@postmortem.local', 'Maya Chen', 'engineer', 'Engineer123!'],
-      ['admin@postmortem.local', 'Alex Morgan', 'admin', 'Admin123!'],
-    ]) {
+    for (const [email, name, role, password] of getDemoUsers()) {
       await User.findOneAndUpdate(
         { email },
         { name, email, role, passwordHash: await bcrypt.hash(password, 12) },

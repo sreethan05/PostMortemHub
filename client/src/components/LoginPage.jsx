@@ -124,7 +124,7 @@ export default function LoginPage({ onLogin, notice = '' }) {
         <div className="pm-auth-helper">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
             <Shield size={14} color="var(--blue)" />
-            <strong style={{ marginBottom: 0 }}>Demo workspace accounts</strong>
+            <strong style={{ marginBottom: 0 }}>Public demo workspace</strong>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
             <button
@@ -134,19 +134,12 @@ export default function LoginPage({ onLogin, notice = '' }) {
             >
               Use Engineer
             </button>
-            <button
-              type="button"
-              className="pm-btn pm-btn-outline pm-btn-sm"
-              onClick={() => fillDemo('admin@postmortem.local', 'Admin123!')}
-            >
-              Use Admin
-            </button>
           </div>
           <div>
             Engineer: <code>engineer@postmortem.local</code> / <code>Engineer123!</code>
           </div>
           <div>
-            Admin: <code>admin@postmortem.local</code> / <code>Admin123!</code>
+            Shared sample data is visible to other visitors. Do not enter real incident details.
           </div>
         </div>
       </div>

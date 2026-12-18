@@ -8,11 +8,11 @@ PostMortem Hub is a MERN incident-learning workspace for software teams. Inciden
 
 ## Demo
 
-**Live app:** not deployed yet. The Render blueprint is ready, but a Render service and MongoDB Atlas database still need to be provisioned and tested.
+**Live app:** [postmortem-hub.onrender.com](https://postmortem-hub.onrender.com) · The free Render instance may take up to a minute to wake after inactivity.
 
 **Video fallback:** [Open the 1:48 end-to-end MP4 on GitHub](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-demo.mp4). GitHub may show a file page or download instead of inline playback.
 
-**Local demo logins after seeding:** Engineer: `engineer@postmortem.local` / `Engineer123!` · Admin: `admin@postmortem.local` / `Admin123!`. Production seeding does not create these accounts.
+**Live demo login:** Engineer: `engineer@postmortem.local` / `Engineer123!`. This is a shared public sandbox: changes are visible to other visitors, and no real or sensitive incident details should be entered. The live login does not expose an admin account, and production seeding never creates one. Local development also seeds an admin account for testing role-based access.
 
 **Data note:** The three public examples are attributed, paraphrased source summaries. The workspace incident shown in the captures is labelled `SIMULATED` and uses hypothetical cause/fix text. It was created in a disposable local database and removed after capture.
 
@@ -224,7 +224,7 @@ See [`docs/CODE0_WORKLOG.md`](docs/CODE0_WORKLOG.md) for the exact new prompt, t
 
 ## Reliability and deployment
 
-The repository includes a Render Blueprint for a single-instance assessment deployment backed by MongoDB Atlas. It generates the JWT secret, requests the Atlas URI as a secret, checks database readiness before routing requests, and disables the public metrics endpoint. To deploy it, create an Atlas database user and network rule, then create a Render Blueprint from `render.yaml`; follow [`docs/operations.md`](docs/operations.md) for IP allowlisting, admin bootstrap, backups, rollback, and scale-out notes. The Blueprint is prepared but no hosted service or database has been provisioned for this repository.
+The repository includes a Render Blueprint for a single-instance assessment deployment backed by MongoDB Atlas. The live service is [postmortem-hub.onrender.com](https://postmortem-hub.onrender.com). It generates the JWT secret, reads the Atlas URI as a secret, checks database readiness before routing requests, and disables the public metrics endpoint. See [`docs/operations.md`](docs/operations.md) for IP allowlisting, admin bootstrap, backups, rollback, and scale-out notes.
 
 The Render free tier is for an interview demo; it can sleep and is not a high-availability production target. For production, choose always-on application capacity, a managed MongoDB replica set with backups, restricted network access, and an external alert receiver. The app is stateless between requests and uses MongoDB-backed pagination; process-local login rate limiting and in-memory analytics/similarity are documented scale limits.
 
