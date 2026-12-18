@@ -34,7 +34,8 @@ The test suite includes Supertest API coverage, client interaction and helper te
 - Prometheus metrics: GET /metrics only when explicitly enabled
 - Structured request logs include request IDs and route templates; they omit request bodies and query values.
 - Docker Compose starts MongoDB, the application, Prometheus, and Grafana on loopback addresses.
-- The Render blueprint is deployment configuration only. A hosted application and database must be separately provisioned and verified; do not advertise a live URL until then.
+- The free Render service is live at https://postmortem-hub.onrender.com and uses MongoDB Atlas. It can sleep while inactive; the first request may take up to a minute to wake it.
+- Production seeding creates only the public engineer demo account and source-linked reference reports. It never bootstraps an admin account or overwrites an existing account.
 
 ## Known scaling limits
 
@@ -42,13 +43,14 @@ Login throttling uses process-local memory, so multi-instance deployment needs a
 
 ## Latest verification
 
-Verified against public commit `c8e85a7` on 2026-12-18:
+Verified against public commit `8032805` on 2026-12-19:
 
-- Source test run with MongoDB integration enabled: 53 server tests, 12 client tests, and 3 UI tests passed.
-- Production client build passed; `npm audit` reported zero vulnerabilities; the full CI Prettier file list passed.
-- A fresh public clone followed the README: `npm ci`, local seed, `npm test`, client build, and audit all completed. The default test run passed 51 server tests and 15 client/UI tests; two server tests skipped as designed because the README flow does not enable the optional Mongo integration and production-asset test.
-- GitHub [CI](https://github.com/sreethan05/PostMortemHub/actions/runs/50337760717) and [CodeQL](https://github.com/sreethan05/PostMortemHub/actions/runs/50337760687) passed for this commit.
-- No hosted app or managed database is provisioned. Follow the deployment procedure only after Render and MongoDB Atlas are configured.
+- `npm test`: 54 server tests, 12 Node client tests, and 3 Vitest UI tests passed; one optional real-Mongo persistence test was skipped because no disposable MongoDB URI was configured locally.
+- The production client build passed and `git diff --check` was clean. GitHub [CI](https://github.com/sreethan05/PostMortemHub/actions/runs/50358749883) and [CodeQL](https://github.com/sreethan05/PostMortemHub/actions/runs/50358749908) passed.
+- Render deployed commit `8032805` on the free service. Live readiness returned `status: ok` and `database: connected`; engineer demo sign-in succeeded.
+- Live API workflow verified incident create, investigation status, assignment, timeline update, resolution with cause/fix, keyword search, prevention action creation, and workspace metrics. The test record is explicitly labelled `DEMO` and synthetic.
+- A browser recording of the live report-match and resolved-postmortem review is in [`docs/media/PostMortemHub-live-demo.webm`](media/PostMortemHub-live-demo.webm). It shows a source-linked cause/fix match, the resolved synthetic record, its timeline, prevention action, and report export.
+- The free Render instance can sleep and is not an HA production target. MongoDB-backed readiness and the live workflow were verified after deployment.
 
 ## Release checklist
 
@@ -57,4 +59,4 @@ Verified against public commit `c8e85a7` on 2026-12-18:
 - [x] Confirm screenshots/video use only seeded references or clearly simulated incident data.
 - [x] Ensure no local .env, credentials, private exports, or user-owned untracked media are committed.
 - [x] Confirm GitHub CI and CodeQL runs pass for the release commit.
-- [ ] If deploying, verify MongoDB readiness, demo sign-in, incident creation/resolution, and removal of temporary data before publishing the demo link.
+- [x] Verify live MongoDB readiness, public engineer sign-in, incident creation/resolution, source search, and prevention-action workflow before publishing the demo links.

@@ -10,11 +10,11 @@ PostMortem Hub is a MERN incident-learning workspace for software teams. Inciden
 
 **Live app:** [postmortem-hub.onrender.com](https://postmortem-hub.onrender.com) · The free Render instance may take up to a minute to wake after inactivity.
 
-**Video fallback:** [Open the 1:48 end-to-end MP4 on GitHub](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-demo.mp4). GitHub may show a file page or download instead of inline playback.
+**Live walkthrough (27 seconds):** [Play the live demo recording](https://raw.githubusercontent.com/sreethan05/PostMortemHub/main/docs/media/PostMortemHub-live-demo.webm) · [Open the video file in the repository](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-live-demo.webm).
 
 **Live demo login:** Engineer: `engineer@postmortem.local` / `Engineer123!`. This is a shared public sandbox: changes are visible to other visitors, and no real or sensitive incident details should be entered. The live login does not expose an admin account, and production seeding never creates one. Local development also seeds an admin account for testing role-based access.
 
-**Data note:** The three public examples are attributed, paraphrased source summaries. The workspace incident shown in the captures is labelled `SIMULATED` and uses hypothetical cause/fix text. It was created in a disposable local database and removed after capture.
+**Data note:** The three public examples are attributed, paraphrased source summaries. The screenshots depict a disposable local sample. The live shared workspace also contains one clearly labelled `SIMULATED` demo incident and one prevention action created while verifying the workflow; these use hypothetical data. Changes made with the public demo login are visible to other visitors. Do not enter real incident details.
 
 ### Screenshots
 
