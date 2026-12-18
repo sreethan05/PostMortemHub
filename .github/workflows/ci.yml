@@ -102,6 +102,7 @@ jobs:
             printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$grafana_password"
           } > .env
           unset mongo_root_password mongo_app_password jwt_secret grafana_password
+          unset MONGODB_URI RUN_MONGO_INTEGRATION
           cleanup_compose() {
             exit_code=$?
             if [[ "$exit_code" -ne 0 ]]; then
