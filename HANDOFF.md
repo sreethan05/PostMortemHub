@@ -82,6 +82,17 @@ Completed the current assessment-strengthening iterations: reporters can review 
 - Live local workflow: created and resolved a temporary incident, added 11 owned follow-up actions, verified action search/status/overdue filtering and pagination (10 records then 1), marked the overdue action Done, confirmed it left the overdue list, opened the parent incident detail, and deleted the test incident as Admin.
 - Vite served the new action-board view and sidebar; the view shows only workspace actions and loads complete incident details when an action's parent is opened.
 
+## React interaction-test verification on 2026-12-18
+
+- Added Vitest/JSDOM and Testing Library to the normal client test command, so CI exercises real React interactions alongside the existing Node tests.
+- Incident-report UI tests verify matching history causes/fixes and evidence render before submission, draft lookup does not create an incident, and a failed lookup leaves the form usable.
+- Follow-ups UI test verifies the queue loads, search/status/overdue filters reach the API, and opening a row fetches and selects its full parent incident.
+- `npm test`: 35 server tests, 12 client Node tests, and 3 React interaction tests passed.
+- `npm run build --workspace client`: production build passed.
+- `npm audit` and `npm audit --omit=dev`: zero vulnerabilities.
+- `git diff --check`: passed; Git emitted only line-ending normalization notices.
+- Focused UI test run passed after aligning assertions with the UI's accessible summary region and generic history-failure message.
+
 ## Verification completed on 2026-12-17
 
 - `npm test`: 15 server tests and 9 client tests passed.

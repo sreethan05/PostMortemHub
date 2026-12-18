@@ -204,3 +204,24 @@ Give engineers one place to review and manage follow-up work across incidents, r
 - Added an accessible Follow-ups sidebar view with server-backed search, status/overdue filters, open/overdue summaries, pagination, and a fetch of full incident details when opening a parent record.
 - Action changes in the existing incident drawer refresh both workspace metrics and the action board.
 - Added Supertest coverage for workspace scoping, escaped search input, status/overdue filtering, pagination, invalid filters, and authentication. Full automated and live workflow results are recorded in `HANDOFF.md`.
+
+## Final assessment hardening — React interaction tests
+
+### Outcome
+Exercise high-value React workflows in a DOM test runner, so verification covers what users see and do as well as API contracts and build output.
+
+### Test scope
+- In the incident-report dialog, enter a draft title/description; assert the resolved-history cause/fix and match evidence appear before submission and that draft lookup does not post an incident.
+- In the Follow-ups view, assert server-backed search/filters, loading records, and opening a parent incident via its detail endpoint.
+- Keep tests deterministic by mocking fetch; keep the existing Node built-in tests and use the same `npm test` CI entry point.
+
+### File slices (single lead; no concurrent edits)
+1. Vitest/JSDOM and Testing Library setup: `client/package.json`, `client/vite.config.js`, `package-lock.json`.
+2. React workflow tests: `client/ui-tests/IncidentModal.test.jsx`, `client/ui-tests/ActionsView.test.jsx`, `client/ui-tests/setup.js`.
+3. Assessment test notes and final handoff: `README.md`, `HANDOFF.md`.
+
+### Verification
+- `npm test`
+- `npm run build --workspace client`
+- `npm audit --omit=dev`
+- Push to default `main` and confirm GitHub Actions completes without runtime deprecation annotations.
