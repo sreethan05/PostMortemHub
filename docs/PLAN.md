@@ -19,7 +19,7 @@ Public source examples are attributed reference material and read-only. Local de
 - **React + Vite (client/)** renders the dashboard, incident catalog, detail drawer, follow-up board, and sign-in flow.
 - **Express + Node.js (server/)** provides JSON APIs, validation, lifecycle rules, authentication, search, similarity evidence, and analytics.
 - **MongoDB + Mongoose** stores users and incidents. Each incident contains its investigation timeline and corrective actions.
-- **Operations** are described in docs/operations.md; Compose provisions a local app, MongoDB, Prometheus, and Grafana stack. render.yaml is an optional blueprint that requires separately provisioned Atlas and Render accounts.
+- **Operations** are described in [operations.md](operations.md); Compose provisions a local app, MongoDB, Prometheus, and Grafana stack. [render.yaml](../render.yaml) is an optional blueprint that requires separately provisioned Atlas and Render accounts.
 
 ## Domain rules
 
@@ -32,7 +32,7 @@ Public source examples are attributed reference material and read-only. Local de
 
 ## Verification gates
 
-Before release, follow the clean setup in README.md, then run:
+Before release, follow the clean setup in [../README.md](../README.md), then run:
 
     npm ci
     npm test

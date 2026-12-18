@@ -4,9 +4,9 @@
 
 - Project: PostMortem Hub, a single-workspace incident response and learning app.
 - Stack: React/Vite, Express/Node.js, MongoDB/Mongoose.
-- Main setup and demo guide: README.md.
-- Operational deployment, backup, and scale notes: docs/operations.md.
-- Public incident provenance: PUBLIC_POSTMORTEM_AUDIT.md.
+- Main setup and demo guide: [../README.md](../README.md).
+- Operational deployment, backup, and scale notes: [operations.md](operations.md).
+- Public incident provenance: [PUBLIC_POSTMORTEM_AUDIT.md](PUBLIC_POSTMORTEM_AUDIT.md).
 
 ## Local development
 
@@ -52,7 +52,7 @@ Verified against public commit `c8e85a7` on 2026-12-18:
 
 ## Release checklist
 
-- [x] Review changes and the Code0 activity record in CODE0_WORKLOG.md.
+- [x] Review changes and the Code0 activity record in [CODE0_WORKLOG.md](CODE0_WORKLOG.md).
 - [x] Run the README setup and verification commands from a fresh clone.
 - [x] Confirm screenshots/video use only seeded references or clearly simulated incident data.
 - [x] Ensure no local .env, credentials, private exports, or user-owned untracked media are committed.

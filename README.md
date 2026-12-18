@@ -6,7 +6,7 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 
 ## Recruiter demo
 
-**Video:** [Watch the 1:48 end-to-end walkthrough](docs/media/PostMortemHub-demo.mp4) · **Live app:** not hosted yet; the Render blueprint requires a separately provisioned Render service and MongoDB Atlas database.
+**Demo video fallback:** [Open the 1:48 MP4 file on GitHub](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-demo.mp4). GitHub may show a file page or download rather than an inline player. **Live app:** not hosted yet; no Render service or MongoDB Atlas database is provisioned.
 
 **Local demo logins after seeding:** Engineer: engineer@postmortem.local / Engineer123! · Admin: admin@postmortem.local / Admin123!
 
@@ -69,6 +69,13 @@ grafana/                  Provisioned Prometheus datasource and operations dashb
 .github/workflows/        Test/build/container CI and scheduled CodeQL analysis
 render.yaml               Optional Render deployment blueprint (MongoDB Atlas URI required)
 ```
+
+## Project documentation
+
+- [Engineering plan and roadmap](docs/PLAN.md)
+- [Maintainer handoff and latest verification](docs/HANDOFF.md)
+- [Public incident source audit](docs/PUBLIC_POSTMORTEM_AUDIT.md)
+- [Code0 activity log](docs/CODE0_WORKLOG.md)
 
 ## How this complements GitHub
 
@@ -160,7 +167,7 @@ The seed script loads source-linked summaries of impact, cause, contributing fac
 - [GitHub October 21 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
 - [Cloudflare control plane and analytics outage postmortem](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
-See [`PUBLIC_POSTMORTEM_AUDIT.md`](PUBLIC_POSTMORTEM_AUDIT.md) for the fact-by-fact source audit, timeline basis, and qualifications recorded for each example.
+See [`docs/PUBLIC_POSTMORTEM_AUDIT.md`](docs/PUBLIC_POSTMORTEM_AUDIT.md) for the fact-by-fact source audit, timeline basis, and qualifications recorded for each example.
 
 ## Import sanitized workspace data
 
@@ -184,7 +191,7 @@ The test suites cover workspace-only analytics, timestamp edge cases, repeated-c
 
 ## Code0 development experience
 
-The assessment requires Code0 usage. See [`CODE0_WORKLOG.md`](CODE0_WORKLOG.md) for the 3–5 actual extension-assisted activities, the independent verification performed, and their outcomes. Do not submit planned or unverified activity as completed.
+The assessment requires Code0 usage. See [`docs/CODE0_WORKLOG.md`](docs/CODE0_WORKLOG.md) for the 3–5 actual extension-assisted activities, the independent verification performed, and their outcomes. Do not submit planned or unverified activity as completed.
 
 ## Known limitations
 

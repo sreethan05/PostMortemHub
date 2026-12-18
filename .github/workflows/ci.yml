@@ -40,7 +40,7 @@ jobs:
       - name: Check application and documentation formatting
         run: |
           npx prettier --check \
-            README.md PLAN.md HANDOFF.md CODE0_WORKLOG.md docs/interview-walkthrough.md docs/operations.md \
+            README.md docs/PLAN.md docs/HANDOFF.md docs/CODE0_WORKLOG.md docs/interview-walkthrough.md docs/operations.md docs/PUBLIC_POSTMORTEM_AUDIT.md \
             package.json server/package.json client/vite.config.js client/src/styles.css \
             server/src/index.js server/src/middleware/errors.js \
             server/src/observability/metrics.js server/src/observability/redact.js \
