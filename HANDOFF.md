@@ -40,11 +40,21 @@ The test suite includes Supertest API coverage, client interaction and helper te
 
 Login throttling uses process-local memory, so multi-instance deployment needs a shared store or gateway policy. Similar-incident candidates are bounded to 500 resolved records, while repeat-cause analytics currently read matching incidents into Node.js memory. Search is keyword-based, and the data model supports one workspace. Local Prometheus alerts have no external notification receiver.
 
+## Latest verification
+
+Verified against public commit `c8e85a7` on 2026-12-18:
+
+- Source test run with MongoDB integration enabled: 53 server tests, 12 client tests, and 3 UI tests passed.
+- Production client build passed; `npm audit` reported zero vulnerabilities; the full CI Prettier file list passed.
+- A fresh public clone followed the README: `npm ci`, local seed, `npm test`, client build, and audit all completed. The default test run passed 51 server tests and 15 client/UI tests; two server tests skipped as designed because the README flow does not enable the optional Mongo integration and production-asset test.
+- GitHub [CI](https://github.com/sreethan05/PostMortemHub/actions/runs/50337760717) and [CodeQL](https://github.com/sreethan05/PostMortemHub/actions/runs/50337760687) passed for this commit.
+- No hosted app or managed database is provisioned. Follow the deployment procedure only after Render and MongoDB Atlas are configured.
+
 ## Release checklist
 
-- [ ] Review changes and the Code0 activity record in CODE0_WORKLOG.md.
-- [ ] Run the README setup and verification commands from a fresh clone.
-- [ ] Confirm screenshots/video use only seeded references or clearly simulated incident data.
-- [ ] Ensure no local .env, credentials, private exports, or user-owned untracked media are committed.
-- [ ] Confirm GitHub CI and CodeQL runs pass for the release commit.
+- [x] Review changes and the Code0 activity record in CODE0_WORKLOG.md.
+- [x] Run the README setup and verification commands from a fresh clone.
+- [x] Confirm screenshots/video use only seeded references or clearly simulated incident data.
+- [x] Ensure no local .env, credentials, private exports, or user-owned untracked media are committed.
+- [x] Confirm GitHub CI and CodeQL runs pass for the release commit.
 - [ ] If deploying, verify MongoDB readiness, demo sign-in, incident creation/resolution, and removal of temporary data before publishing the demo link.
