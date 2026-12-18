@@ -49,7 +49,7 @@ Verified against public commit `8032805` on 2026-12-19:
 - The production client build passed and `git diff --check` was clean. GitHub [CI](https://github.com/sreethan05/PostMortemHub/actions/runs/50358749883) and [CodeQL](https://github.com/sreethan05/PostMortemHub/actions/runs/50358749908) passed.
 - Render deployed commit `8032805` on the free service. Live readiness returned `status: ok` and `database: connected`; engineer demo sign-in succeeded.
 - Live API workflow verified incident create, investigation status, assignment, timeline update, resolution with cause/fix, keyword search, prevention action creation, and workspace metrics. The test record is explicitly labelled `DEMO` and synthetic.
-- A browser recording of the live report-match and resolved-postmortem review is in [`docs/media/PostMortemHub-live-demo.webm`](media/PostMortemHub-live-demo.webm). It shows a source-linked cause/fix match, the resolved synthetic record, its timeline, prevention action, and report export.
+- The 27-second live report-match and resolved-postmortem recording is served from [`client/public/PostMortemHub-live-demo.webm`](../client/public/PostMortemHub-live-demo.webm). It shows a source-linked cause/fix match, the resolved synthetic record, its timeline, prevention action, and report export.
 - The free Render instance can sleep and is not an HA production target. MongoDB-backed readiness and the live workflow were verified after deployment.
 
 ## Release checklist

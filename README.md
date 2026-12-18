@@ -10,7 +10,7 @@ PostMortem Hub is a MERN incident-learning workspace for software teams. Inciden
 
 **Live app:** [postmortem-hub.onrender.com](https://postmortem-hub.onrender.com) · The free Render instance may take up to a minute to wake after inactivity.
 
-**Live walkthrough (27 seconds):** [Play the live demo recording](https://raw.githubusercontent.com/sreethan05/PostMortemHub/main/docs/media/PostMortemHub-live-demo.webm) · [Open the video file in the repository](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-live-demo.webm).
+**Live walkthrough (27 seconds):** [Watch the demo recording](https://postmortem-hub.onrender.com/PostMortemHub-live-demo.webm) · [View the video source](https://github.com/sreethan05/PostMortemHub/blob/main/client/public/PostMortemHub-live-demo.webm).
 
 **Live demo login:** Engineer: `engineer@postmortem.local` / `Engineer123!`. This is a shared public sandbox: changes are visible to other visitors, and no real or sensitive incident details should be entered. The live login does not expose an admin account, and production seeding never creates one. Local development also seeds an admin account for testing role-based access.
 
