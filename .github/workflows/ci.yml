@@ -118,8 +118,20 @@ jobs:
             http://127.0.0.1:8080/api/health/ready
           curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
           curl --fail --silent http://127.0.0.1:8080/metrics | grep -F postmortem_http_requests_total
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused \
-            http://127.0.0.1:9090/api/v1/targets | grep -F '"health":"up"'
+          target_status=''
+          for attempt in $(seq 1 30); do
+            target_status=$(curl --fail --silent --show-error --max-time 5 \
+              http://127.0.0.1:9090/api/v1/targets || true)
+            if printf '%s' "$target_status" | jq -e \
+              'any(.data.activeTargets[]?; .health == "up")' >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          printf '%s' "$target_status" | jq -e \
+            'any(.data.activeTargets[]?; .health == "up")' >/dev/null
+          printf '%s' "$target_status" | jq -r \
+            '.data.activeTargets[] | "Prometheus target: \(.labels.job) (\(.health))"'
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused \
             http://127.0.0.1:3000/api/health
           docker compose down --volumes
