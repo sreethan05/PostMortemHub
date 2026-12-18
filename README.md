@@ -1,40 +1,56 @@
 # PostMortem Hub
 
-PostMortem Hub is a blameless incident-learning workspace. Search incident history, coordinate investigations, record causes and fixes, and compare team issues with attributed public postmortems.
+PostMortem Hub is a MERN incident-learning workspace for software teams. Incident context often gets scattered across chat or people’s memory, so a recurring production issue gets investigated from scratch. This app keeps each report with its timeline, root cause, fix, and prevention work so teams can reuse what they learned. Public reference incidents link to their original postmortems; workspace demo records are clearly marked as simulated.
+
+**Public repository:** [github.com/sreethan05/PostMortemHub](https://github.com/sreethan05/PostMortemHub)
 
 [![CI](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml) [![CodeQL](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml)
 
-## Recruiter demo
+## Demo
 
-**Demo video fallback:** [Open the 1:48 MP4 file on GitHub](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-demo.mp4). GitHub may show a file page or download rather than an inline player. **Live app:** not hosted yet; no Render service or MongoDB Atlas database is provisioned.
+**Live app:** not deployed yet. The Render blueprint is ready, but a Render service and MongoDB Atlas database still need to be provisioned and tested.
 
-**Local demo logins after seeding:** Engineer: engineer@postmortem.local / Engineer123! · Admin: admin@postmortem.local / Admin123!
+**Video fallback:** [Open the 1:48 end-to-end MP4 on GitHub](https://github.com/sreethan05/PostMortemHub/blob/main/docs/media/PostMortemHub-demo.mp4). GitHub may show a file page or download instead of inline playback.
 
-**Data note:** The three public examples are attributed, paraphrased source summaries. The workspace item shown in the captures is labelled SIMULATED and uses hypothetical cause/fix text. It was created in a disposable local database and removed after capture.
+**Local demo logins after seeding:** Engineer: `engineer@postmortem.local` / `Engineer123!` · Admin: `admin@postmortem.local` / `Admin123!`. Production seeding does not create these accounts.
+
+**Data note:** The three public examples are attributed, paraphrased source summaries. The workspace incident shown in the captures is labelled `SIMULATED` and uses hypothetical cause/fix text. It was created in a disposable local database and removed after capture.
 
 ### Screenshots
 
-#### Workspace dashboard
-
-![PostMortem Hub dashboard with workspace metrics and source-linked public incident records](docs/media/dashboard.png)
-
-#### Draft report with a source-linked prior fix
-
-![Simulated incident draft showing the previous Cloudflare control-plane cause and recovery actions](docs/media/draft-match.png)
-
-#### Investigation timeline
-
-![Simulated incident in investigation with an assigned owner, timeline updates, and related source report](docs/media/investigation.png)
-
-#### Resolved postmortem
-
-![Resolved simulated incident showing per-incident analytics, root cause, and fix](docs/media/resolved-postmortem.png)
+<table>
+  <tr>
+    <th>Workspace dashboard</th>
+    <th>Draft report with a prior fix</th>
+  </tr>
+  <tr>
+    <td><img src="docs/media/dashboard.png" alt="Workspace dashboard with analytics and source-linked incident records" width="560"></td>
+    <td><img src="docs/media/draft-match.png" alt="Simulated incident draft with a source-linked Cloudflare fix" width="560"></td>
+  </tr>
+  <tr>
+    <th>Investigation timeline</th>
+    <th>Resolved postmortem</th>
+  </tr>
+  <tr>
+    <td><img src="docs/media/investigation.png" alt="Simulated incident investigation with assignment and timeline updates" width="560"></td>
+    <td><img src="docs/media/resolved-postmortem.png" alt="Resolved simulated incident with analytics, cause, and fix" width="560"></td>
+  </tr>
+</table>
 
 See the [10-minute interview walkthrough and live code-change exercise](docs/interview-walkthrough.md) before presenting the project.
+
+### Demo workflow
+
+1. Start an incident report for a service and severity.
+2. Review related resolved reports and their source-linked fixes before submitting.
+3. Assign an owner, move the incident to investigation, and add timeline updates.
+4. Enter the root cause and remediation; the API rejects resolution without both.
+5. Review incident analytics and export the resolved postmortem as Markdown.
 
 ## Features
 
 - Engineer and admin sign-in with role-based access.
+- Express API validation, consistent errors, permission checks, and incident lifecycle rules.
 - Report incidents, assign owners, update statuses, and record timestamped investigation notes.
 - Require a root cause and fix before resolving a workspace incident.
 - Check for related resolved incidents while drafting a report, with match evidence and recorded causes/fixes available before submission.
@@ -52,9 +68,9 @@ See the [10-minute interview walkthrough and live code-change exercise](docs/int
 - Separate liveness and MongoDB readiness probes, request IDs, structured logs, graceful shutdown, and optional Prometheus metrics.
 - Reproducible non-root Docker image, health-checked Compose services, a provisioned Grafana dashboard, and Prometheus alert rules.
 
-## Stack and architecture
+## Technologies and architecture
 
-React + Vite → Express/Node REST API → MongoDB/Mongoose. The backend owns validation, lifecycle rules, authentication, and role checks; incidents embed their attributed timeline and corrective actions.
+**MERN stack:** MongoDB, Express.js, React.js, and Node.js. The client uses Vite and the server uses Mongoose. The Express API owns validation, lifecycle rules, authentication, and role checks; incident documents embed their timeline and corrective actions.
 
 ```text
 client/src/             React interface, prompt parser, and API client
@@ -100,10 +116,14 @@ Dashboard metrics use workspace records only:
 
 ## Setup and run
 
-1. Copy `server/.env.example` to `server/.env`.
-2. Set `MONGODB_URI` and a random secret of at least 32 bytes in `server/.env` (generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`).
-3. Start MongoDB locally or use the complete Docker Compose stack below.
-4. From the project root, install the locked dependencies and seed public reference cases plus local demo accounts:
+1. Copy `server/.env.example` to `server/.env` (PowerShell: `Copy-Item server/.env.example server/.env`; macOS/Linux: `cp server/.env.example server/.env`).
+2. Set `MONGODB_URI` to your local MongoDB or Atlas connection string. Replace `JWT_SECRET` with a random secret of at least 32 bytes; generate one with:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. Start MongoDB locally or use the complete Docker Compose stack below. From the project root, install dependencies and seed the public reference cases plus local demo accounts:
 
    ```bash
    npm ci
@@ -120,7 +140,7 @@ npm run migrate:search-index --workspace server
 
 This replaces only the known previous incident text index; incident documents are preserved. New databases receive the current index from the Mongoose schema during seeding.
 
-5. Run the API and web app:
+4. Run the API and web app:
 
    ```bash
    npm run dev
@@ -150,15 +170,6 @@ Prometheus is available at <http://localhost:9090>; Grafana is at <http://localh
 
 To stop the stack while retaining its data, run `docker compose down`. To remove MongoDB and observability data volumes, use `docker compose down -v` only when you intentionally want to erase the local demo database and metrics history.
 
-## Demo accounts
-
-| Role     | Email                       | Password       |
-| -------- | --------------------------- | -------------- |
-| Engineer | `engineer@postmortem.local` | `Engineer123!` |
-| Admin    | `admin@postmortem.local`    | `Admin123!`    |
-
-These accounts are created only by local development seeding. Production seeding never creates fixed demo credentials. Create the first deployed admin with the one-time bootstrap command in [`docs/operations.md`](docs/operations.md).
-
 ## Public postmortem examples
 
 The seed script loads source-linked summaries of impact, cause, contributing factors, recovery timeline, and follow-up actions. They are paraphrased reference records, not full reproductions; the linked reports remain authoritative for the complete original details:
@@ -187,11 +198,19 @@ npm run build --workspace client
 npm audit
 ```
 
-The test suites cover workspace-only analytics, timestamp edge cases, repeated-cause grouping, GitHub URL validation, searchable fields, prompt parsing, API-client auth/error handling, importer resolution validation, and similarity evidence (including generic-word and same-service false positives). Supertest exercises login, role/read-only permissions, expired-token/database-error handling, incident search relevance, action board filters/pagination/auth, CORS, the resolved-incident invariant, bounded draft-history lookup, liveness/readiness, metrics, and retryable database errors. CI also runs an isolated real-MongoDB workflow covering login, persistence, resolution validation, and text search. Seed-policy tests ensure fixed demo credentials are never created in production. React interaction tests verify that draft history shows prior causes/fixes without creating a report, remains usable when lookup fails, and that the Follow-ups board loads, searches, filters, and opens the complete parent incident. Client tests also cover corrective-action Markdown export. The assessment walkthrough covers search through root cause/fix, draft history matches, GitHub link validation, prevention metrics and board, public-record exclusion, resolution/reopen behavior, and postmortem export.
+The suites cover the main incident workflow, login throttling, role/read-only access, resolution validation, search and similarity, CORS, session expiry, analytics, and corrective actions. Supertest validates API behavior; client unit and interaction tests cover session handling, report history, follow-ups, and Markdown export. CI runs the real-MongoDB persistence workflow, production build, dependency audit, container smoke tests, Compose/Prometheus checks, and CodeQL.
 
 ## Code0 development experience
 
-The assessment requires Code0 usage. See [`docs/CODE0_WORKLOG.md`](docs/CODE0_WORKLOG.md) for the 3–5 actual extension-assisted activities, the independent verification performed, and their outcomes. Do not submit planned or unverified activity as completed.
+Code0 assisted with five specific changes. I independently reviewed each diff and ran the relevant tests/builds; Code0 did not run the verification commands. During the login rate-limit task, I caught an incorrect header assumption in my follow-up context, checked the installed library, and corrected the assertion before the test passed.
+
+1. Added a Supertest regression test for the login request limit; verified ten failed attempts return 401, the eleventh returns 429, and the standard headers match the installed `express-rate-limit` version.
+2. Added a copy control for the full incident ID; verified the copied value and feedback states.
+3. Fixed PATCH validation so an already-resolved incident cannot lose its root cause or fix; reproduced the failing case before the change and verified the rejection afterward.
+4. Added a masked-by-default password visibility control; checked its accessible state and that form submission remained unchanged.
+5. Added a clear-search control; verified other catalog filters remained intact.
+
+See [`docs/CODE0_WORKLOG.md`](docs/CODE0_WORKLOG.md) for the exact new prompt, the mistaken assumption, correction, independent checks, and outcomes.
 
 ## Known limitations
 
