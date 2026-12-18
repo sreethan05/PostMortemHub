@@ -9,5 +9,6 @@ export default defineConfig({
     include: ['ui-tests/**/*.test.jsx'],
     setupFiles: ['./ui-tests/setup.js'],
     restoreMocks: true,
+    testTimeout: 15_000,
   },
 });

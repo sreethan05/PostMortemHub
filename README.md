@@ -4,6 +4,34 @@ PostMortem Hub is a blameless incident-learning workspace. Search incident histo
 
 [![CI](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/ci.yml) [![CodeQL](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/sreethan05/PostMortemHub/actions/workflows/codeql.yml)
 
+## Recruiter demo
+
+**Video:** [Watch the 1:48 end-to-end walkthrough](docs/media/PostMortemHub-demo.mp4) · **Live app:** not hosted yet; the Render blueprint requires a separately provisioned Render service and MongoDB Atlas database.
+
+**Local demo logins after seeding:** Engineer: engineer@postmortem.local / Engineer123! · Admin: admin@postmortem.local / Admin123!
+
+**Data note:** The three public examples are attributed, paraphrased source summaries. The workspace item shown in the captures is labelled SIMULATED and uses hypothetical cause/fix text. It was created in a disposable local database and removed after capture.
+
+### Screenshots
+
+#### Workspace dashboard
+
+![PostMortem Hub dashboard with workspace metrics and source-linked public incident records](docs/media/dashboard.png)
+
+#### Draft report with a source-linked prior fix
+
+![Simulated incident draft showing the previous Cloudflare control-plane cause and recovery actions](docs/media/draft-match.png)
+
+#### Investigation timeline
+
+![Simulated incident in investigation with an assigned owner, timeline updates, and related source report](docs/media/investigation.png)
+
+#### Resolved postmortem
+
+![Resolved simulated incident showing per-incident analytics, root cause, and fix](docs/media/resolved-postmortem.png)
+
+See the [10-minute interview walkthrough and live code-change exercise](docs/interview-walkthrough.md) before presenting the project.
+
 ## Features
 
 - Engineer and admin sign-in with role-based access.

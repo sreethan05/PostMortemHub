@@ -40,14 +40,14 @@ jobs:
       - name: Check application and documentation formatting
         run: |
           npx prettier --check \
-            README.md PLAN.md HANDOFF.md docs/operations.md \
-            package.json server/package.json \
+            README.md PLAN.md HANDOFF.md CODE0_WORKLOG.md docs/interview-walkthrough.md docs/operations.md \
+            package.json server/package.json client/vite.config.js client/src/styles.css \
             server/src/index.js server/src/middleware/errors.js \
             server/src/observability/metrics.js server/src/observability/redact.js \
             server/src/scripts/createAdmin.js server/src/scripts/seed.js \
             server/src/scripts/seedPolicy.js server/src/services/retryWithBackoff.js \
             server/test/errors.test.js server/test/health.api.test.js \
-            server/test/incidents.api.test.js server/test/mongo.integration.test.js \
+            server/test/auth-rate-limit.api.test.js server/test/incidents.api.test.js server/test/mongo.integration.test.js \
             server/test/redact.test.js server/test/retryWithBackoff.test.js \
             server/test/seedPolicy.test.js
       - run: npm run build --workspace client
