@@ -134,6 +134,6 @@ Public repository: https://github.com/sreethan05/PostMortemHub
 
 ### Checks requiring GitHub Actions or cloud credentials
 
-- Docker is not installed in this local environment, so the image build, container shutdown smoke, Compose startup, Prometheus scrape, and Grafana check are configured in CI but not claimed as locally executed. Verify the Actions run after push.
+- Docker is not installed in this local environment. The pushed GitHub Actions run [50325226128](https://github.com/sreethan05/PostMortemHub/actions/runs/50325226128) passed the Docker image build, container shutdown smoke, authenticated Compose startup, Prometheus scrape, and Grafana health checks. The matching [CodeQL run 50325226135](https://github.com/sreethan05/PostMortemHub/actions/runs/50325226135) also passed.
 - No Render/Atlas account was provisioned and no hosted service was deployed. `render.yaml` is a demo deployment blueprint; Atlas credentials, IP allowlisting, admin bootstrap, and any paid always-on service remain owner-configured.
 - Prometheus alert rules have no external notification receiver. The API supports one workspace; rate limiting is process-local; similarity and repeat-cause analytics have documented memory bounds/scale limits.
