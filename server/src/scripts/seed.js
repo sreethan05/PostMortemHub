@@ -288,11 +288,15 @@ await mongoose.connect(process.env.MONGODB_URI);
 try {
   if (shouldSeedDemoUsers()) {
     for (const [email, name, role, password] of getDemoUsers()) {
-      await User.findOneAndUpdate(
-        { email },
-        { name, email, role, passwordHash: await bcrypt.hash(password, 12) },
-        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-      );
+      const userFields = { name, email, role, passwordHash: await bcrypt.hash(password, 12) };
+      const update =
+        process.env.NODE_ENV === 'production' ? { $setOnInsert: userFields } : userFields;
+
+      await User.findOneAndUpdate({ email }, update, {
+        upsert: true,
+        returnDocument: 'after',
+        setDefaultsOnInsert: true,
+      });
     }
   }
 

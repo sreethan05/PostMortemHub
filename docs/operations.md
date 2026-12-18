@@ -29,7 +29,7 @@ See the Compose setup in the README. Important behavior:
 
 ## First production administrator
 
-Production seeding does not create demo accounts by default. It can create only the public engineer demo account when explicitly run with `SEED_DEMO_USERS=true`; it never creates the fixed local demo admin. Seed the source-linked public examples separately, then create any private administrator from a trusted terminal that can connect to Atlas. The admin script validates its input, hashes the password, and refuses to overwrite an existing account.
+Production seeding does not create demo accounts by default. With `SEED_DEMO_USERS=true`, the container startup seed creates only the public engineer demo account and the source-linked examples; it never creates the fixed local demo admin and it will not overwrite an existing production user's password or role. For a private administrator, use the one-time bootstrap script from a trusted terminal that can connect to Atlas. The script validates its input, hashes the password, and refuses to overwrite an existing account.
 
 For Bash, read secrets without putting them in shell history:
 
@@ -66,7 +66,7 @@ To validate recovery, restore the archive into a separate staging database, star
 1. Create a MongoDB Atlas cluster and a dedicated least-privilege application user. Obtain the SRV URI and restrict the Atlas project IP access list to the Render service's outbound CIDRs or a dedicated egress IP. Do not use `0.0.0.0/0`.
 2. In Render, create a Blueprint using the repository's `render.yaml`. Enter the Atlas URI when prompted. Render generates `JWT_SECRET`; the service uses one trusted proxy hop, readiness checks, and keeps `/metrics` disabled.
 3. Wait for the first deployment to pass `/api/health/ready`. Render uses this health-check path to gate traffic to a deployment; see [Render health checks](https://render.com/docs/health-checks).
-4. Run `npm run seed --workspace server` to upsert the source-linked public examples. To provision the published engineer demo login, run the command once from the Render Shell with `SEED_DEMO_USERS=true`; production seeding creates only that engineer account. Unset the temporary variable after seeding. This operation does not delete workspace data. Create a private administrator separately with the one-time script above if admin-only operations are needed.
+4. The free-tier Blueprint sets `SEED_DEMO_USERS=true`. The Docker startup command then idempotently upserts the three cited public examples and creates the public engineer demo account if it is missing. It does not create an admin account or delete workspace data. Create a private administrator separately with the one-time script above if admin-only operations are needed.
 5. Use the Render service URL as the assessment demo only after confirming sign-in, one read-only source record, creation/resolution of a temporary workspace incident, and deletion of that temporary record.
 
 The blueprint uses a free web instance to avoid silently provisioning a paid service. Free instances can sleep; the configuration is for an interview demo rather than high availability. For production, choose an always-on service plan, a MongoDB replica set with a tested backup/restore plan, and a notification receiver for alerts. Hosted deployment still requires the owner's Render and Atlas accounts and network configuration.
