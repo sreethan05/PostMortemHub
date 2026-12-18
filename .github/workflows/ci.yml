@@ -102,8 +102,17 @@ jobs:
             printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$grafana_password"
           } > .env
           unset mongo_root_password mongo_app_password jwt_secret grafana_password
+          cleanup_compose() {
+            exit_code=$?
+            if [[ "$exit_code" -ne 0 ]]; then
+              docker compose ps
+              docker compose logs --no-color
+            fi
+            docker compose down --volumes
+            exit "$exit_code"
+          }
+          trap cleanup_compose EXIT
           docker compose up --detach
-          trap 'docker compose down --volumes' EXIT
           curl --fail --silent --show-error --retry 45 --retry-delay 2 --retry-connrefused \
             http://127.0.0.1:8080/api/health/ready
           curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
