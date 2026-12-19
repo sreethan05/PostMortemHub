@@ -139,7 +139,7 @@ export default function LoginPage({ onLogin, notice = '' }) {
             Engineer: <code>engineer@postmortem.local</code> / <code>Engineer123!</code>
           </div>
           <div>
-            Shared sample data is visible to other visitors. Do not enter real incident details.
+            Shared sample data is visible to other visitors.
           </div>
         </div>
       </div>
